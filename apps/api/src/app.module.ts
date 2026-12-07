@@ -1,0 +1,49 @@
+import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { Redis } from 'ioredis';
+import pg from 'pg';
+import { AccessGuard } from './access/guard.js';
+import { AuthController } from './auth/auth.controller.js';
+import { AuthService } from './auth/auth.service.js';
+import { Db } from './common/db.js';
+import { ErrorFilter } from './common/errors.js';
+import { Mailer } from './common/mailer.js';
+import type { Env } from './env.js';
+import { HealthController } from './health/health.controller.js';
+import { TenancyController } from './tenancy/tenancy.controller.js';
+import { TenancyService } from './tenancy/tenancy.service.js';
+
+@Module({})
+export class AppModule implements OnApplicationShutdown {
+  constructor(
+    @Inject(pg.Pool) private readonly pool: pg.Pool,
+    @Inject(Redis) private readonly redis: Redis,
+    @Inject(Db) private readonly db: Db,
+  ) {}
+
+  static register(env: Env): DynamicModule {
+    return {
+      module: AppModule,
+      controllers: [HealthController, AuthController, TenancyController],
+      providers: [
+        { provide: 'ENV', useValue: env },
+        // UTC session: the Prisma pg adapter writes timestamps without a zone, so any other zone shifts them.
+        { provide: pg.Pool, useFactory: () => new pg.Pool({ connectionString: env.DATABASE_URL, connectionTimeoutMillis: 3000, options: '-c timezone=UTC' }) },
+        // Fail fast instead of queueing commands while Redis is away.
+        { provide: Redis, useFactory: () => new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: true }) },
+        { provide: Db, useFactory: (pool: pg.Pool) => new Db(pool), inject: [pg.Pool] },
+        { provide: Mailer, useFactory: () => new Mailer(env.MAIL_FILE, env.APP_ORIGIN) },
+        { provide: APP_GUARD, useClass: AccessGuard },
+        { provide: APP_FILTER, useClass: ErrorFilter },
+        AuthService,
+        TenancyService,
+      ],
+    };
+  }
+
+  async onApplicationShutdown() {
+    this.redis.disconnect();
+    await this.db.close();
+    await this.pool.end();
+  }
+}

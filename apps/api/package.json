@@ -1,0 +1,29 @@
+{
+  "name": "@medicore/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate --config ../../prisma.config.ts && tsc -p tsconfig.json",
+    "typecheck": "prisma generate --config ../../prisma.config.ts && tsc -p tsconfig.json --noEmit",
+    "dev": "pnpm run build && node scripts/dev.mjs",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "test": "node --env-file-if-exists=../../.env --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,1005 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../apps/api/src/generated"
+  previewFeatures     = ["partialIndexes"]
+  importFileExtension = "js"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model appointments {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String          @db.Uuid
+  branch_id       String          @db.Uuid
+  session_id      String          @db.Uuid
+  patient_id      String          @db.Uuid
+  serial_no       Int?
+  status          String          @default("booked")
+  reason          String?
+  cancel_reason   String?
+  created_by      String?         @db.Uuid
+  created_at      DateTime        @default(now()) @db.Timestamptz(6)
+  doctor_sessions doctor_sessions @relation(fields: [tenant_id, branch_id, session_id], references: [tenant_id, branch_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships     memberships?    @relation(fields: [tenant_id, created_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  patients        patients        @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  encounters      encounters[]
+  invoices        invoices[]
+
+  @@unique([tenant_id, session_id, patient_id], map: "appointments_one_active", where: raw("(status <> 'cancelled'::text)"))
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, session_id, serial_no])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model audit_events {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String   @db.Uuid
+  branch_id     String?  @db.Uuid
+  actor_user_id String?  @db.Uuid
+  action        String
+  resource_type String
+  resource_id   String?  @db.Uuid
+  reason        String?
+  request_id    String?
+  source_ip     String?  @db.Inet
+  metadata      Json     @default("{}")
+  occurred_at   DateTime @default(now()) @db.Timestamptz(6)
+  users         users?   @relation(fields: [actor_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants       tenants  @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([tenant_id, occurred_at(sort: Desc)], map: "audit_events_time_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model auth_tokens {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String    @db.Uuid
+  purpose    String
+  token_hash String    @unique
+  expires_at DateTime  @db.Timestamptz(6)
+  used_at    DateTime? @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model branch_test_prices {
+  tenant_id String   @db.Uuid
+  branch_id String   @db.Uuid
+  test_id   String   @db.Uuid
+  price     Decimal  @db.Decimal(14, 2)
+  branches  branches @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  tests     tests    @relation(fields: [tenant_id, test_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([branch_id, test_id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model branches {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String                    @db.Uuid
+  code                    String
+  name                    String
+  address                 String?
+  phone                   String?
+  is_active               Boolean                   @default(true)
+  branch_test_prices      branch_test_prices[]
+  tenants                 tenants                   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cash_sessions           cash_sessions[]
+  doctor_schedules        doctor_schedules[]
+  doctor_sessions         doctor_sessions[]
+  encounters              encounters[]
+  invoices                invoices[]
+  lab_orders              lab_orders[]
+  membership_branch_roles membership_branch_roles[]
+  payments                payments[]
+  refunds                 refunds[]
+  report_versions         report_versions[]
+  samples                 samples[]
+
+  @@unique([tenant_id, code])
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model cash_sessions {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String      @db.Uuid
+  branch_id       String      @db.Uuid
+  cashier_id      String      @db.Uuid
+  opened_at       DateTime    @default(now()) @db.Timestamptz(6)
+  opening_float   Decimal     @default(0) @db.Decimal(14, 2)
+  closed_at       DateTime?   @db.Timestamptz(6)
+  expected_cash   Decimal?    @db.Decimal(14, 2)
+  counted_cash    Decimal?    @db.Decimal(14, 2)
+  variance_reason String?
+  branches        branches    @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships     memberships @relation(fields: [tenant_id, cashier_id], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  payments        payments[]
+  refunds         refunds[]
+
+  @@unique([tenant_id, branch_id, cashier_id], map: "cash_sessions_one_open", where: raw("(closed_at IS NULL)"))
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model commission_entries {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String          @db.Uuid
+  referrer_id     String          @db.Uuid
+  order_item_id   String          @db.Uuid
+  amount          Decimal         @db.Decimal(14, 2)
+  reason          String?
+  created_at      DateTime        @default(now()) @db.Timestamptz(6)
+  lab_order_items lab_order_items @relation(fields: [tenant_id, order_item_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  referrers       referrers       @relation(fields: [tenant_id, referrer_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model commission_rules {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String       @db.Uuid
+  referrer_id    String       @db.Uuid
+  department_id  String?      @db.Uuid
+  percent        Decimal      @db.Decimal(5, 2)
+  effective_from DateTime     @db.Date
+  approved_by    String       @db.Uuid
+  memberships    memberships  @relation(fields: [tenant_id, approved_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  departments    departments? @relation(fields: [tenant_id, department_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  referrers      referrers    @relation(fields: [tenant_id, referrer_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model counters {
+  tenant_id    String  @db.Uuid
+  counter_type String
+  period       String  @default("")
+  value        BigInt  @default(0)
+  tenants      tenants @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tenant_id, counter_type, period])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model critical_acknowledgements {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String      @db.Uuid
+  result_id       String      @db.Uuid
+  notified_person String
+  notified_by     String      @db.Uuid
+  notified_at     DateTime    @default(now()) @db.Timestamptz(6)
+  outcome         String
+  memberships     memberships @relation(fields: [tenant_id, notified_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  lab_results     lab_results @relation(fields: [tenant_id, result_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model departments {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id        String             @db.Uuid
+  code             String
+  name_en          String
+  name_bn          String?
+  commission_rules commission_rules[]
+  tenants          tenants            @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tests            tests[]
+
+  @@unique([tenant_id, code])
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model doctor_schedules {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id  String   @db.Uuid
+  branch_id  String   @db.Uuid
+  doctor_id  String   @db.Uuid
+  weekday    Int      @db.SmallInt
+  start_time DateTime @db.Time(6)
+  end_time   DateTime @db.Time(6)
+  capacity   Int      @db.SmallInt
+  is_active  Boolean  @default(true)
+  branches   branches @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  doctors    doctors  @relation(fields: [tenant_id, doctor_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model doctor_sessions {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String         @db.Uuid
+  branch_id    String         @db.Uuid
+  doctor_id    String         @db.Uuid
+  session_date DateTime       @db.Date
+  starts_at    DateTime       @db.Timestamptz(6)
+  ends_at      DateTime       @db.Timestamptz(6)
+  capacity     Int            @db.SmallInt
+  last_serial  Int            @default(0)
+  status       String         @default("open")
+  appointments appointments[]
+  branches     branches       @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  doctors      doctors        @relation(fields: [tenant_id, doctor_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, branch_id, id])
+  @@unique([tenant_id, doctor_id, starts_at])
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model doctors {
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String             @db.Uuid
+  user_id             String?            @db.Uuid
+  name                String
+  specialty           String?
+  qualifications      String?
+  registration_number String?
+  consultation_fee    Decimal            @default(0) @db.Decimal(14, 2)
+  is_active           Boolean            @default(true)
+  doctor_schedules    doctor_schedules[]
+  doctor_sessions     doctor_sessions[]
+  tenants             tenants            @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  memberships         memberships?       @relation(fields: [tenant_id, user_id], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  encounters          encounters[]
+  referrers           referrers[]
+
+  @@unique([tenant_id, id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model encounter_addenda {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String      @db.Uuid
+  encounter_id String      @db.Uuid
+  note         String
+  reason       String
+  created_by   String      @db.Uuid
+  created_at   DateTime    @default(now()) @db.Timestamptz(6)
+  memberships  memberships @relation(fields: [tenant_id, created_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  encounters   encounters  @relation(fields: [tenant_id, encounter_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model encounters {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String              @db.Uuid
+  branch_id         String              @db.Uuid
+  patient_id        String              @db.Uuid
+  doctor_id         String              @db.Uuid
+  appointment_id    String?             @db.Uuid
+  chief_complaint   String?
+  history           String?
+  examination       String?
+  vitals            Json                @default("{}")
+  assessment        String?
+  plan              String?
+  follow_up_date    DateTime?           @db.Date
+  status            String              @default("draft")
+  signed_by         String?             @db.Uuid
+  signed_at         DateTime?           @db.Timestamptz(6)
+  encounter_addenda encounter_addenda[]
+  appointments      appointments?       @relation(fields: [tenant_id, appointment_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  branches          branches            @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  doctors           doctors             @relation(fields: [tenant_id, doctor_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  patients          patients            @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships       memberships?        @relation(fields: [tenant_id, signed_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  lab_orders        lab_orders[]
+  prescriptions     prescriptions[]
+
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model files {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String            @db.Uuid
+  object_key      String            @unique
+  mime_type       String
+  size_bytes      BigInt
+  sha256          String
+  tenants         tenants           @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  report_versions report_versions[]
+
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model invoice_items {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String           @db.Uuid
+  invoice_id      String           @db.Uuid
+  order_item_id   String?          @db.Uuid
+  description     String
+  quantity        Int              @default(1)
+  unit_price      Decimal          @db.Decimal(14, 2)
+  line_total      Decimal?         @default(dbgenerated("((quantity)::numeric * unit_price)")) @db.Decimal(14, 2)
+  invoices        invoices         @relation(fields: [tenant_id, invoice_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_order_items lab_order_items? @relation(fields: [tenant_id, order_item_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model invoices {
+  id                                                      String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                                               String          @db.Uuid
+  branch_id                                               String          @db.Uuid
+  patient_id                                              String          @db.Uuid
+  invoice_number                                          String
+  order_id                                                String?         @db.Uuid
+  appointment_id                                          String?         @db.Uuid
+  status                                                  String          @default("draft")
+  subtotal                                                Decimal         @default(0) @db.Decimal(14, 2)
+  discount                                                Decimal         @default(0) @db.Decimal(14, 2)
+  tax                                                     Decimal         @default(0) @db.Decimal(14, 2)
+  total                                                   Decimal?        @default(dbgenerated("((subtotal - discount) + tax)")) @db.Decimal(14, 2)
+  discount_by                                             String?         @db.Uuid
+  discount_reason                                         String?
+  void_reason                                             String?
+  created_by                                              String?         @db.Uuid
+  created_at                                              DateTime        @default(now()) @db.Timestamptz(6)
+  invoice_items                                           invoice_items[]
+  appointments                                            appointments?   @relation(fields: [tenant_id, appointment_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  branches                                                branches        @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships_invoices_tenant_id_created_byTomemberships  memberships?    @relation("invoices_tenant_id_created_byTomemberships", fields: [tenant_id, created_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  memberships_invoices_tenant_id_discount_byTomemberships memberships?    @relation("invoices_tenant_id_discount_byTomemberships", fields: [tenant_id, discount_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  lab_orders                                              lab_orders?     @relation(fields: [tenant_id, order_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  patients                                                patients        @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  payments                                                payments[]
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, invoice_number])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model lab_order_items {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  order_id           String               @db.Uuid
+  test_id            String               @db.Uuid
+  package_id         String?              @db.Uuid
+  test_code          String
+  test_name          String
+  price              Decimal              @db.Decimal(14, 2)
+  status             String               @default("ordered")
+  commission_entries commission_entries[]
+  invoice_items      invoice_items[]
+  lab_orders         lab_orders           @relation(fields: [tenant_id, order_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  test_packages      test_packages?       @relation(fields: [tenant_id, package_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  tests              tests                @relation(fields: [tenant_id, test_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_results        lab_results[]
+  sample_order_items sample_order_items[]
+
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model lab_orders {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String            @db.Uuid
+  branch_id       String            @db.Uuid
+  patient_id      String            @db.Uuid
+  order_number    String
+  referrer_id     String?           @db.Uuid
+  encounter_id    String?           @db.Uuid
+  status          String            @default("ordered")
+  cancel_reason   String?
+  created_by      String?           @db.Uuid
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  invoices        invoices[]
+  lab_order_items lab_order_items[]
+  branches        branches          @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships     memberships?      @relation(fields: [tenant_id, created_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  encounters      encounters?       @relation(fields: [tenant_id, encounter_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  patients        patients          @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  referrers       referrers?        @relation(fields: [tenant_id, referrer_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  report_versions report_versions[]
+  samples         samples[]
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, order_number])
+  @@index([tenant_id, branch_id, created_at(sort: Desc)], map: "lab_orders_list_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model lab_result_values {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String          @db.Uuid
+  result_id       String          @db.Uuid
+  parameter_id    String          @db.Uuid
+  parameter_name  String
+  value_numeric   Decimal?        @db.Decimal
+  value_text      String?
+  unit            String?
+  ref_range       String?
+  flag            String          @default("none")
+  test_parameters test_parameters @relation(fields: [tenant_id, parameter_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_results     lab_results     @relation(fields: [tenant_id, result_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([result_id, parameter_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model lab_results {
+  id                                                         String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                                                  String                      @db.Uuid
+  order_item_id                                              String                      @db.Uuid
+  version                                                    Int                         @default(1)
+  status                                                     String                      @default("draft")
+  entered_by                                                 String                      @db.Uuid
+  verified_by                                                String?                     @db.Uuid
+  approved_by                                                String?                     @db.Uuid
+  approved_at                                                DateTime?                   @db.Timestamptz(6)
+  amendment_reason                                           String?
+  critical_acknowledgements                                  critical_acknowledgements[]
+  lab_result_values                                          lab_result_values[]
+  memberships_lab_results_tenant_id_approved_byTomemberships memberships?                @relation("lab_results_tenant_id_approved_byTomemberships", fields: [tenant_id, approved_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  memberships_lab_results_tenant_id_entered_byTomemberships  memberships                 @relation("lab_results_tenant_id_entered_byTomemberships", fields: [tenant_id, entered_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  lab_order_items                                            lab_order_items             @relation(fields: [tenant_id, order_item_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships_lab_results_tenant_id_verified_byTomemberships memberships?                @relation("lab_results_tenant_id_verified_byTomemberships", fields: [tenant_id, verified_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  report_results                                             report_results[]
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, order_item_id, version])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model membership_branch_roles {
+  tenant_id     String      @db.Uuid
+  membership_id String      @db.Uuid
+  branch_id     String      @db.Uuid
+  role_id       String      @db.Uuid
+  branches      branches    @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships   memberships @relation(fields: [tenant_id, membership_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  roles         roles       @relation(fields: [tenant_id, role_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([membership_id, branch_id, role_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model memberships {
+  id                                                         String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                                                  String                      @db.Uuid
+  user_id                                                    String                      @db.Uuid
+  status                                                     String                      @default("active")
+  is_owner                                                   Boolean                     @default(false)
+  appointments                                               appointments[]
+  cash_sessions                                              cash_sessions[]
+  commission_rules                                           commission_rules[]
+  critical_acknowledgements                                  critical_acknowledgements[]
+  doctors                                                    doctors[]
+  encounter_addenda                                          encounter_addenda[]
+  encounters                                                 encounters[]
+  invoices_invoices_tenant_id_created_byTomemberships        invoices[]                  @relation("invoices_tenant_id_created_byTomemberships")
+  invoices_invoices_tenant_id_discount_byTomemberships       invoices[]                  @relation("invoices_tenant_id_discount_byTomemberships")
+  lab_orders                                                 lab_orders[]
+  lab_results_lab_results_tenant_id_approved_byTomemberships lab_results[]               @relation("lab_results_tenant_id_approved_byTomemberships")
+  lab_results_lab_results_tenant_id_entered_byTomemberships  lab_results[]               @relation("lab_results_tenant_id_entered_byTomemberships")
+  lab_results_lab_results_tenant_id_verified_byTomemberships lab_results[]               @relation("lab_results_tenant_id_verified_byTomemberships")
+  membership_branch_roles                                    membership_branch_roles[]
+  tenants                                                    tenants                     @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                                                      users                       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  patient_consents                                           patient_consents[]
+  patients                                                   patients[]
+  payments                                                   payments[]
+  prescriptions                                              prescriptions[]
+  reference_ranges                                           reference_ranges[]
+  refunds                                                    refunds[]
+  report_versions                                            report_versions[]
+  sample_events                                              sample_events[]
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model notification_jobs {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  patient_id   String?   @db.Uuid
+  channel      String
+  template_key String
+  status       String    @default("queued")
+  attempts     Int       @default(0)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  patients     patients? @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model outbox_events {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String    @db.Uuid
+  topic        String
+  payload      Json
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  processed_at DateTime? @db.Timestamptz(6)
+  tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model patient_consents {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String       @db.Uuid
+  patient_id  String       @db.Uuid
+  purpose     String
+  granted     Boolean
+  recorded_by String?      @db.Uuid
+  recorded_at DateTime     @default(now()) @db.Timestamptz(6)
+  patients    patients     @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships memberships? @relation(fields: [tenant_id, recorded_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model patient_user_links {
+  tenant_id    String    @db.Uuid
+  patient_id   String    @db.Uuid
+  user_id      String    @db.Uuid
+  relationship String
+  verified_at  DateTime? @db.Timestamptz(6)
+  revoked_at   DateTime? @db.Timestamptz(6)
+  patients     patients  @relation(fields: [tenant_id, patient_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  users        users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([patient_id, user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model patients {
+  id                      String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String               @db.Uuid
+  patient_number          String
+  name_en                 String?
+  name_bn                 String?
+  phone                   String?
+  email                   String?
+  date_of_birth           DateTime?            @db.Date
+  dob_is_estimated        Boolean              @default(false)
+  sex                     String?
+  address                 String?
+  emergency_contact_name  String?
+  emergency_contact_phone String?
+  merged_into_id          String?              @db.Uuid
+  created_by              String?              @db.Uuid
+  created_at              DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime             @default(now()) @db.Timestamptz(6)
+  appointments            appointments[]
+  encounters              encounters[]
+  invoices                invoices[]
+  lab_orders              lab_orders[]
+  notification_jobs       notification_jobs[]
+  patient_consents        patient_consents[]
+  patient_user_links      patient_user_links[]
+  memberships             memberships?         @relation(fields: [tenant_id, created_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                 tenants              @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  patients                patients?            @relation("patientsTopatients", fields: [tenant_id, merged_into_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  other_patients          patients[]           @relation("patientsTopatients")
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, patient_number])
+  @@index([tenant_id, name_bn], map: "patients_name_bn_idx")
+  @@index([tenant_id, phone], map: "patients_phone_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model payments {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String         @db.Uuid
+  branch_id       String         @db.Uuid
+  invoice_id      String         @db.Uuid
+  cash_session_id String?        @db.Uuid
+  method          String
+  amount          Decimal        @db.Decimal(14, 2)
+  reference       String?
+  idempotency_key String
+  received_by     String?        @db.Uuid
+  received_at     DateTime       @default(now()) @db.Timestamptz(6)
+  branches        branches       @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  cash_sessions   cash_sessions? @relation(fields: [tenant_id, cash_session_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  invoices        invoices       @relation(fields: [tenant_id, invoice_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships     memberships?   @relation(fields: [tenant_id, received_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  refunds         refunds[]
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, idempotency_key])
+}
+
+model permissions {
+  code             String             @id
+  description      String
+  role_permissions role_permissions[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model plans {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String          @unique
+  name          String
+  max_branches  Int
+  max_users     Int
+  subscriptions subscriptions[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model prescription_items {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String        @db.Uuid
+  prescription_id String        @db.Uuid
+  medicine        String
+  strength        String?
+  dose            String
+  route           String?
+  frequency       String
+  duration        String
+  instructions    String?
+  sort_order      Int           @default(0)
+  prescriptions   prescriptions @relation(fields: [tenant_id, prescription_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model prescriptions {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  encounter_id       String               @db.Uuid
+  advice             String?
+  status             String               @default("draft")
+  signed_by          String?              @db.Uuid
+  signed_at          DateTime?            @db.Timestamptz(6)
+  prescription_items prescription_items[]
+  encounters         encounters           @relation(fields: [tenant_id, encounter_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships        memberships?         @relation(fields: [tenant_id, signed_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model reference_ranges {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String          @db.Uuid
+  parameter_id    String          @db.Uuid
+  sex             String?
+  age_min_days    Int             @default(0)
+  age_max_days    Int             @default(55000)
+  low             Decimal?        @db.Decimal
+  high            Decimal?        @db.Decimal
+  critical_low    Decimal?        @db.Decimal
+  critical_high   Decimal?        @db.Decimal
+  text_range      String?
+  effective_from  DateTime        @db.Date
+  approved_by     String          @db.Uuid
+  memberships     memberships     @relation(fields: [tenant_id, approved_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  test_parameters test_parameters @relation(fields: [tenant_id, parameter_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model referrers {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  kind               String
+  name               String
+  phone              String?
+  doctor_id          String?              @db.Uuid
+  is_active          Boolean              @default(true)
+  commission_entries commission_entries[]
+  commission_rules   commission_rules[]
+  lab_orders         lab_orders[]
+  doctors            doctors?             @relation(fields: [tenant_id, doctor_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  tenants            tenants              @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model refunds {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String         @db.Uuid
+  branch_id       String         @db.Uuid
+  payment_id      String         @db.Uuid
+  cash_session_id String?        @db.Uuid
+  amount          Decimal        @db.Decimal(14, 2)
+  reason          String
+  approved_by     String         @db.Uuid
+  idempotency_key String
+  created_at      DateTime       @default(now()) @db.Timestamptz(6)
+  memberships     memberships    @relation(fields: [tenant_id, approved_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  branches        branches       @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  cash_sessions   cash_sessions? @relation(fields: [tenant_id, cash_session_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  payments        payments       @relation(fields: [tenant_id, payment_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, idempotency_key])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model report_results {
+  tenant_id       String          @db.Uuid
+  report_id       String          @db.Uuid
+  result_id       String          @db.Uuid
+  report_versions report_versions @relation(fields: [tenant_id, report_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_results     lab_results     @relation(fields: [tenant_id, result_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([report_id, result_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model report_versions {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String           @db.Uuid
+  branch_id      String           @db.Uuid
+  order_id       String           @db.Uuid
+  version        Int
+  report_number  String
+  file_id        String           @db.Uuid
+  status         String           @default("published")
+  status_reason  String?
+  published_by   String           @db.Uuid
+  published_at   DateTime         @default(now()) @db.Timestamptz(6)
+  report_results report_results[]
+  branches       branches         @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  files          files            @relation(fields: [tenant_id, file_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_orders     lab_orders       @relation(fields: [tenant_id, order_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships    memberships      @relation(fields: [tenant_id, published_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, order_id, version])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model role_permissions {
+  tenant_id       String      @db.Uuid
+  role_id         String      @db.Uuid
+  permission_code String
+  permissions     permissions @relation(fields: [permission_code], references: [code], onDelete: NoAction, onUpdate: NoAction)
+  roles           roles       @relation(fields: [tenant_id, role_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([role_id, permission_code])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model roles {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id               String                    @db.Uuid
+  code                    String
+  name                    String
+  membership_branch_roles membership_branch_roles[]
+  role_permissions        role_permissions[]
+  tenants                 tenants                   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, code])
+  @@unique([tenant_id, id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model sample_events {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String       @db.Uuid
+  sample_id   String       @db.Uuid
+  event       String
+  actor_id    String?      @db.Uuid
+  note        String?
+  occurred_at DateTime     @default(now()) @db.Timestamptz(6)
+  memberships memberships? @relation(fields: [tenant_id, actor_id], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  samples     samples      @relation(fields: [tenant_id, sample_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model sample_order_items {
+  tenant_id       String          @db.Uuid
+  sample_id       String          @db.Uuid
+  order_item_id   String          @db.Uuid
+  lab_order_items lab_order_items @relation(fields: [tenant_id, order_item_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  samples         samples         @relation(fields: [tenant_id, sample_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([sample_id, order_item_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model samples {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  branch_id          String               @db.Uuid
+  order_id           String               @db.Uuid
+  barcode            String
+  specimen           String
+  status             String               @default("pending")
+  rejection_reason   String?
+  replaces_id        String?              @db.Uuid
+  sample_events      sample_events[]
+  sample_order_items sample_order_items[]
+  branches           branches             @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_orders         lab_orders           @relation(fields: [tenant_id, order_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  samples            samples?             @relation("samplesTosamples", fields: [tenant_id, replaces_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  other_samples      samples[]            @relation("samplesTosamples")
+
+  @@unique([tenant_id, barcode])
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model subscriptions {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id    String   @db.Uuid
+  plan_id      String   @db.Uuid
+  status       String
+  period_start DateTime @db.Date
+  period_end   DateTime @db.Date
+  plans        plans    @relation(fields: [plan_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants      tenants  @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tenants {
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                  String
+  slug                  String              @unique
+  organization_type     String
+  status                String              @default("trial")
+  timezone              String              @default("Asia/Dhaka")
+  currency              String              @default("BDT") @db.Char(3)
+  locale                String              @default("bn")
+  report_release_policy String              @default("hold_until_paid")
+  created_at            DateTime            @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime            @default(now()) @db.Timestamptz(6)
+  audit_events          audit_events[]
+  branches              branches[]
+  counters              counters[]
+  departments           departments[]
+  doctors               doctors[]
+  files                 files[]
+  memberships           memberships[]
+  notification_jobs     notification_jobs[]
+  outbox_events         outbox_events[]
+  patients              patients[]
+  referrers             referrers[]
+  roles                 roles[]
+  subscriptions         subscriptions[]
+  test_packages         test_packages[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model test_package_items {
+  tenant_id     String        @db.Uuid
+  package_id    String        @db.Uuid
+  test_id       String        @db.Uuid
+  test_packages test_packages @relation(fields: [tenant_id, package_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  tests         tests         @relation(fields: [tenant_id, test_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([package_id, test_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model test_packages {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  code               String
+  name_en            String
+  name_bn            String?
+  price              Decimal              @db.Decimal(14, 2)
+  is_active          Boolean              @default(true)
+  lab_order_items    lab_order_items[]
+  test_package_items test_package_items[]
+  tenants            tenants              @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, code])
+  @@unique([tenant_id, id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model test_parameters {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String              @db.Uuid
+  test_id           String              @db.Uuid
+  code              String
+  name              String
+  value_type        String
+  unit              String?
+  choices           String[]
+  sort_order        Int                 @default(0)
+  lab_result_values lab_result_values[]
+  reference_ranges  reference_ranges[]
+  tests             tests               @relation(fields: [tenant_id, test_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, id])
+  @@unique([tenant_id, test_id, code])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model tests {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id          String               @db.Uuid
+  department_id      String               @db.Uuid
+  code               String
+  name_en            String
+  name_bn            String?
+  specimen           String
+  preparation        String?
+  turnaround_hours   Int?
+  price              Decimal              @db.Decimal(14, 2)
+  is_active          Boolean              @default(true)
+  branch_test_prices branch_test_prices[]
+  lab_order_items    lab_order_items[]
+  test_package_items test_package_items[]
+  test_parameters    test_parameters[]
+  departments        departments          @relation(fields: [tenant_id, department_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, code])
+  @@unique([tenant_id, id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model user_recovery_codes {
+  user_id   String    @db.Uuid
+  code_hash String
+  used_at   DateTime? @db.Timestamptz(6)
+  users     users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([user_id, code_hash])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model user_sessions {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String    @db.Uuid
+  token_hash String    @unique
+  expires_at DateTime  @db.Timestamptz(6)
+  revoked_at DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model users {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email               String?
+  phone               String?               @unique(map: "users_phone_uq", where: raw("(phone IS NOT NULL)"))
+  password_hash       String?
+  full_name           String
+  locale              String                @default("bn")
+  status              String                @default("invited")
+  mfa_secret_enc      Bytes?
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  mfa_enabled_at      DateTime?             @db.Timestamptz(6)
+  audit_events        audit_events[]
+  auth_tokens         auth_tokens[]
+  memberships         memberships[]
+  patient_user_links  patient_user_links[]
+  user_recovery_codes user_recovery_codes[]
+  user_sessions       user_sessions[]
+}

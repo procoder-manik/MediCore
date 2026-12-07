@@ -1,0 +1,44 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres_ci_only
+          POSTGRES_DB: medicore
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:8
+        ports: ["6379:6379"]
+    env:
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres_ci_only@127.0.0.1:5432/medicore
+      DATABASE_URL: postgresql://medicore_api:medicore_ci_only@127.0.0.1:5432/medicore
+      REDIS_URL: redis://127.0.0.1:6379
+      APP_ORIGIN: http://localhost:3000
+      APP_ENCRYPTION_KEY: ZGV2LW9ubHktZGV2LW9ubHktZGV2LW9ubHktMTIzNCE=
+      MAIL_FILE: .local/mail.log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Database security checks
+        env:
+          PGPASSWORD: postgres_ci_only
+        run: |
+          createdb -h 127.0.0.1 -U postgres security
+          for f in db/migrations/*/migration.sql; do psql -h 127.0.0.1 -U postgres -d security -q -v ON_ERROR_STOP=1 -f "$f"; done
+          psql -h 127.0.0.1 -U postgres -d security -q -o /dev/null -f db/tests/security.sql
+      - run: pnpm db:setup
+      - run: pnpm check

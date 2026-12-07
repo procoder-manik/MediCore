@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #176B87;
+  --color-accent: #218C9A;
+  --color-canvas: #F5F7FA;
+  --color-ink: #172B3A;
+  --color-muted: #617482;
+  --color-success: #16845B;
+  --color-danger: #B83232;
+  --font-sans: Inter, "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif;
+}

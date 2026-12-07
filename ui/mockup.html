@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediCore — UI mockup</title>
+<style>
+:root{--p:#176B87;--a:#218C9A;--bg:#F5F7FA;--s:#fff;--t:#172B3A;--m:#617482;--ok:#16845B;--w:#9A6414;--d:#B83232;--line:#E1E7EC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 Inter,"Noto Sans Bengali","Nirmala UI",system-ui,sans-serif;background:var(--bg);color:var(--t)}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:#0F3F50;color:#CFE3E9;padding:16px 10px}
+.logo{font-size:19px;font-weight:700;color:#fff;padding:4px 10px 18px}
+aside button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px;border-radius:8px;cursor:pointer}
+aside button.on{background:var(--p);color:#fff}
+header{display:flex;gap:10px;align-items:center;background:var(--s);border-bottom:1px solid var(--line);padding:10px 20px;flex-wrap:wrap}
+header input{flex:1;min-width:160px}
+input,select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--s)}
+.btn{background:var(--p);color:#fff;border:1px solid var(--p);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn.alt{background:var(--s);color:var(--p)}
+main{padding:20px;min-width:0}
+h1{font-size:20px;margin-bottom:14px}
+h2{font-size:15px;margin-bottom:10px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.card{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;overflow-x:auto}
+.kpi b{display:block;font-size:24px}
+.muted{color:var(--m)}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--m);font-weight:600;font-size:12px}
+.tag{border-radius:99px;padding:2px 9px;font-size:12px;border:1px solid currentColor}
+.ok{color:var(--ok)}.w{color:var(--w)}.d{color:var(--d)}.i{color:var(--p)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sum{display:flex;justify-content:space-between;padding:4px 0}
+.id{display:flex;gap:18px;flex-wrap:wrap;background:#EAF4F6;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.serial{font-size:52px;font-weight:700;color:var(--p);text-align:center}
+.phone{max-width:380px;margin:auto}
+section{display:none}section.on{display:block}
+.demo{font-size:12px;color:var(--w);margin-left:auto}
+@media(max-width:800px){.app{grid-template-columns:1fr}aside{display:flex;overflow-x:auto;padding:8px}.logo{display:none}aside button{width:auto;white-space:nowrap}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo">✚ MediCore</div>
+  <button data-go="dash" class="on" data-bn="ড্যাশবোর্ড">Dashboard</button>
+  <button data-go="order" data-bn="রিসেপশন / বিল">Reception / Bill</button>
+  <button data-go="queue" data-bn="সিরিয়াল">Serial queue</button>
+  <button data-go="lab" data-bn="ল্যাব রেজাল্ট">Lab result</button>
+  <button data-go="report" data-bn="রিপোর্ট">Report</button>
+  <button data-go="portal" data-bn="রোগীর পোর্টাল">Patient portal</button>
+</aside>
+<div style="min-width:0">
+<header>
+  <select aria-label="Branch"><option data-bn="মিরপুর শাখা">Mirpur branch</option><option data-bn="উত্তরা শাখা">Uttara branch</option></select>
+  <input aria-label="Search" data-ph-bn="রোগী, ফোন, অর্ডার বা বারকোড খুঁজুন" placeholder="Search patient, phone, order or barcode">
+  <button class="btn alt" id="lang">English</button>
+</header>
+<main>
+<div class="row"><span class="demo" data-bn="নমুনা UI — সব তথ্য কাল্পনিক">Mockup — all data is fictional</span></div>
+
+<section id="dash" class="on">
+  <h1 data-bn="আজকের সারসংক্ষেপ">Today's overview</h1>
+  <div class="grid">
+    <div class="card kpi"><span class="muted" data-bn="অর্ডার">Orders</span><b>142</b></div>
+    <div class="card kpi"><span class="muted" data-bn="স্যাম্পল বাকি">Samples pending</span><b class="w">18</b></div>
+    <div class="card kpi"><span class="muted" data-bn="অনুমোদনের অপেক্ষায়">Awaiting approval</span><b class="i">11</b></div>
+    <div class="card kpi"><span class="muted" data-bn="আজকের আদায়">Collected today</span><b>৳85,400</b></div>
+    <div class="card kpi"><span class="muted" data-bn="বকেয়া">Due</span><b class="d">৳12,750</b></div>
+  </div>
+  <div class="card"><h2 data-bn="দেরি হচ্ছে এমন কাজ">Work running late</h2>
+    <table><tr><th data-bn="অর্ডার">Order</th><th data-bn="টেস্ট">Test</th><th data-bn="অবস্থা">Status</th><th data-bn="দেরি">Late by</th></tr>
+    <tr><td>ORD-1042</td><td>Lipid profile</td><td><span class="tag w" data-bn="প্রসেসিং">Processing</span></td><td>40 min</td></tr>
+    <tr><td>ORD-1038</td><td>Urine R/E</td><td><span class="tag d" data-bn="স্যাম্পল বাতিল">Sample rejected</span></td><td>1 h 10 min</td></tr></table>
+  </div>
+</section>
+
+<section id="order">
+  <h1 data-bn="নতুন টেস্ট অর্ডার">New test order</h1>
+  <div class="id"><b>Demo Patient A</b><span>P-000123</span><span data-bn="৩৪ বছর · নারী">34 y · Female</span><span>01XXXXXXXXX</span></div>
+  <div class="two">
+    <div class="card">
+      <div class="row"><input data-ph-bn="টেস্টের নাম বা কোড লিখে Enter দিন" placeholder="Type test name or code, press Enter" style="flex:1"><select><option data-bn="রেফার: ডা. ডেমো">Referred by: Dr. Demo</option><option data-bn="রেফারার নেই">No referrer</option></select></div>
+      <table><tr><th data-bn="টেস্ট">Test</th><th data-bn="স্যাম্পল">Specimen</th><th data-bn="দাম">Price</th></tr>
+      <tr><td>CBC</td><td>EDTA blood</td><td>৳500</td></tr>
+      <tr><td>Serum creatinine</td><td>Serum</td><td>৳400</td></tr>
+      <tr><td>Lipid profile</td><td>Serum</td><td>৳1,200</td></tr></table>
+      <p class="muted" style="margin-top:10px" data-bn="২টি টিউব লাগবে: EDTA ১টি, Serum ১টি">2 tubes needed: 1 EDTA, 1 serum</p>
+    </div>
+    <div class="card">
+      <div class="sum"><span data-bn="মোট">Subtotal</span><span>৳2,100</span></div>
+      <div class="sum"><span data-bn="ছাড় (অনুমোদিত)">Discount (approved)</span><span>−৳100</span></div>
+      <div class="sum"><b data-bn="পরিশোধযোগ্য">Payable</b><b>৳2,000</b></div>
+      <div class="row" style="margin-top:12px"><input value="1500" aria-label="Amount" style="width:110px"><select><option data-bn="নগদ">Cash</option><option data-bn="মোবাইল ব্যাংকিং">Mobile banking</option><option data-bn="কার্ড">Card</option></select></div>
+      <div class="sum d"><span data-bn="বাকি থাকবে">Remaining due</span><b>৳500</b></div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-bn="বিল করুন ও রসিদ প্রিন্ট">Save bill and print receipt</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="queue">
+  <h1 data-bn="ডা. ডেমো — সন্ধ্যার চেম্বার">Dr. Demo — evening chamber</h1>
+  <div class="two">
+    <div class="card"><table><tr><th data-bn="সিরিয়াল">Serial</th><th data-bn="রোগী">Patient</th><th data-bn="অবস্থা">Status</th></tr>
+    <tr><td>7</td><td>Demo Patient B</td><td><span class="tag ok" data-bn="সম্পন্ন">Completed</span></td></tr>
+    <tr><td>8</td><td>Demo Patient C</td><td><span class="tag i" data-bn="ভেতরে আছেন">In consultation</span></td></tr>
+    <tr><td>9</td><td>Demo Patient A</td><td><span class="tag w" data-bn="অপেক্ষায়">Checked in</span></td></tr>
+    <tr><td>10</td><td>Demo Patient D</td><td><span class="tag" data-bn="বুক করা">Booked</span></td></tr></table></div>
+    <div class="card"><p class="muted" style="text-align:center" data-bn="ওয়েটিং রুমের স্ক্রিন">Waiting room screen</p><div class="serial">8</div><p style="text-align:center" data-bn="পরবর্তী: ৯">Next: 9</p></div>
+  </div>
+</section>
+
+<section id="lab">
+  <h1 data-bn="রেজাল্ট এন্ট্রি — CBC">Result entry — CBC</h1>
+  <div class="id"><b>Demo Patient A</b><span>P-000123</span><span data-bn="৩৪ বছর · নারী">34 y · Female</span><span>ORD-1051</span><span>BC-778120</span></div>
+  <div class="card"><table><tr><th data-bn="প্যারামিটার">Parameter</th><th data-bn="ফলাফল">Result</th><th data-bn="একক">Unit</th><th data-bn="রেফারেন্স রেঞ্জ (নমুনা)">Reference range (sample)</th><th data-bn="ফ্ল্যাগ">Flag</th></tr>
+  <tr><td>Haemoglobin</td><td><input value="10.4" size="6" aria-label="Haemoglobin"></td><td>g/dL</td><td>12.0 – 15.5</td><td><span class="tag w">↓ Low</span></td></tr>
+  <tr><td>WBC</td><td><input value="7800" size="6" aria-label="WBC"></td><td>/µL</td><td>4000 – 11000</td><td><span class="tag ok">Normal</span></td></tr>
+  <tr><td>Platelets</td><td><input value="250000" size="6" aria-label="Platelets"></td><td>/µL</td><td>150000 – 450000</td><td><span class="tag ok">Normal</span></td></tr></table>
+  <div class="row" style="margin-top:12px"><button class="btn alt" data-bn="খসড়া রাখুন">Save draft</button><button class="btn" data-bn="যাচাইয়ের জন্য পাঠান">Submit for verification</button></div>
+  <p class="muted" data-bn="অনুমোদন করবেন কেবল অনুমোদিত ল্যাব পেশাজীবী।">Only an authorized lab professional can approve.</p></div>
+</section>
+
+<section id="report">
+  <h1 data-bn="রিপোর্ট প্রিভিউ">Report preview</h1>
+  <div class="card" style="max-width:720px">
+    <h2>Demo Diagnostic Center</h2><p class="muted">Mirpur, Dhaka · Report R-000451 · Version 1 · SAMPLE</p>
+    <div class="id" style="margin-top:12px"><b>Demo Patient A</b><span>P-000123</span><span data-bn="৩৪ বছর · নারী">34 y · Female</span></div>
+    <table><tr><th>Test</th><th>Result</th><th>Unit</th><th>Reference</th></tr>
+    <tr><td>Haemoglobin</td><td><b>10.4 L</b></td><td>g/dL</td><td>12.0 – 15.5</td></tr>
+    <tr><td>WBC</td><td>7800</td><td>/µL</td><td>4000 – 11000</td></tr></table>
+    <p style="margin-top:28px" class="muted">Entered by: ______ &nbsp; Approved by: ______</p>
+  </div>
+  <div class="row"><span class="tag w" data-bn="৳৫০০ বাকি — পোর্টালে আটকে আছে">৳500 due — held from portal</span><button class="btn alt" data-bn="প্রিন্ট">Print</button><button class="btn" data-bn="প্রকাশ করুন">Publish</button></div>
+</section>
+
+<section id="portal">
+  <div class="phone">
+    <h1 data-bn="আমার রিপোর্ট">My reports</h1>
+    <div class="card"><b>Serum creatinine</b><p class="muted">ORD-0990 · 12-11-2026</p><div class="row" style="margin-top:8px"><span class="tag ok" data-bn="প্রস্তুত">Ready</span><button class="btn" data-bn="ডাউনলোড">Download</button></div></div>
+    <div class="card"><b>CBC</b><p class="muted">ORD-1051 · 07-12-2026</p><div class="row" style="margin-top:8px"><span class="tag w" data-bn="৳৫০০ পরিশোধ করলে পাবেন">Pay ৳500 to view</span></div></div>
+    <div class="card"><b data-bn="পরবর্তী অ্যাপয়েন্টমেন্ট">Next appointment</b><p class="muted" data-bn="ডা. ডেমো · সিরিয়াল ৯">Dr. Demo · serial 9</p></div>
+  </div>
+</section>
+</main>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-go]').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.go));
+});
+const els = [...document.querySelectorAll('[data-bn]')];
+els.forEach(e => e.dataset.en = e.textContent);
+const inputs = [...document.querySelectorAll('[data-ph-bn]')];
+inputs.forEach(e => e.dataset.phEn = e.placeholder);
+let bn = true;
+function apply() {
+  els.forEach(e => e.textContent = bn ? e.dataset.bn : e.dataset.en);
+  inputs.forEach(e => e.placeholder = bn ? e.dataset.phBn : e.dataset.phEn);
+  document.documentElement.lang = bn ? 'bn' : 'en';
+  document.getElementById('lang').textContent = bn ? 'English' : 'বাংলা';
+}
+document.getElementById('lang').onclick = () => { bn = !bn; apply(); };
+apply();
+</script>
+</body>
+</html>

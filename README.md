@@ -1,0 +1,60 @@
+# MediCore
+
+Diagnostic Center ও Clinic-এর জন্য multi-tenant cloud SaaS (বাংলা + English)।
+
+## ফোল্ডারে কী আছে
+| ফাইল | কী |
+|---|---|
+| `CLAUDE.md` | Claude Code-এর নিয়ম (সে নিজে থেকেই পড়বে) |
+| `docs/` | PRD, architecture, database, security, UI, roadmap, খোলা প্রশ্ন |
+| `apps/` | `web` (Next.js), `api` (NestJS), `worker` (BullMQ) |
+| `db/` | `migrations/` (PostgreSQL schema) ও তার পরীক্ষা |
+| `ui/mockup.html` | Browser-এ খুলে ক্লিক করে দেখার UI নমুনা (সব ডাটা কাল্পনিক) |
+| `archive/` | পুরনো খসড়া; ব্যবহার করবেন না |
+
+## চালানোর নিয়ম (প্রথমবার)
+লাগবে: Node 24, pnpm 12, PostgreSQL 15+ (বা Docker), Redis (Windows-এ Memurai চলে)।
+
+```powershell
+pnpm install
+```
+```powershell
+Copy-Item .env.example .env
+```
+Database চালু করুন (Docker না থাকলে):
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/dev-db.ps1 start
+```
+Docker থাকলে তার বদলে (PostgreSQL ও Redis দুটোই):
+```powershell
+docker compose -f infra/docker/compose.yml up -d
+```
+তারপর:
+```powershell
+pnpm db:setup
+```
+```powershell
+pnpm dev
+```
+Web: http://localhost:3000 · API: http://localhost:3001/api/v1/health
+
+এই drive ধীর হলে API চালু হতে কয়েক মিনিট লাগতে পারে।
+
+## প্রথম প্রতিষ্ঠান ও login
+```powershell
+pnpm platform:create-tenant --name "Demo Diagnostic" --slug demo --type diagnostic --email owner@example.test --owner "Demo Owner"
+```
+এখনও আসল email পাঠানো হয় না। Password সেট করার link (invite ও reset দুটোই) `.local/mail.log` ফাইলের শেষ লাইনে থাকে। সেটি browser-এ খুলে password দিন, sign in করুন, তারপর দুই ধাপের যাচাই চালু করুন (owner ও admin-এর জন্য বাধ্যতামূলক)।
+
+সব পরীক্ষা (database ও Redis চালু থাকা অবস্থায়):
+```powershell
+pnpm check
+```
+
+## পরের ধাপের prompt
+```
+Read CLAUDE.md and the files it lists. Implement Phase 2 from docs/ROADMAP.md only.
+Show me the plan first, then build it, run the checks and report what passed.
+```
+
+Phase 0 (ভিত্তি) ও Phase 1 (login, দুই ধাপের যাচাই, প্রতিষ্ঠান, শাখা, কর্মী, permission) তৈরি; রোগী, billing বা lab feature এখনও নেই। Production-এর আগে আসল email service, clinical, আইনগত ও security যাচাই দরকার।

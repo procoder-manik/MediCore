@@ -1,0 +1,28 @@
+{
+  "name": "medicore",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "pnpm -r --parallel run dev",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r run test",
+    "db:migrate": "prisma migrate deploy",
+    "db:pull": "prisma db pull && prisma generate",
+    "db:app-login": "node --env-file-if-exists=.env scripts/create-app-login.mjs",
+    "db:setup": "pnpm run db:migrate && pnpm run db:app-login",
+    "platform:create-tenant": "node --env-file-if-exists=.env scripts/create-tenant.mjs",
+    "check": "pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.16.0",
+    "pg": "^8.23.1",
+    "prisma": "7.10.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

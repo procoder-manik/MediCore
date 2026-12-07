@@ -1,0 +1,14 @@
+{
+  "name": "@medicore/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsc -p tsconfig.json && node --env-file-if-exists=../../.env --watch dist/main.js",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "test": "node --env-file-if-exists=../../.env --test test/*.test.mjs"
+  },
+  "dependencies": { "bullmq": "^6.7.13", "ioredis": "^6.1.1" },
+  "devDependencies": { "@types/node": "^24.19.4" }
+}
