@@ -1,0 +1,14 @@
+{
+  "en": {
+    "report": "Report", "version": "Version", "order": "Order", "referredBy": "Referred by", "amended": "Amended report",
+    "parameter": "Test", "value": "Result", "unit": "Unit", "range": "Reference range", "approvedBy": "Approved by", "years": "years",
+    "sex_female": "Female", "sex_male": "Male", "sex_other": "Other", "sex_unknown": "Unknown",
+    "flag_low": "Low", "flag_high": "High", "flag_abnormal": "Abnormal", "flag_critical": "Critical"
+  },
+  "bn": {
+    "report": "রিপোর্ট", "version": "সংস্করণ", "order": "অর্ডার", "referredBy": "রেফার করেছেন", "amended": "সংশোধিত রিপোর্ট",
+    "parameter": "পরীক্ষা", "value": "ফলাফল", "unit": "একক", "range": "রেফারেন্স রেঞ্জ", "approvedBy": "অনুমোদন করেছেন", "years": "বছর",
+    "sex_female": "নারী", "sex_male": "পুরুষ", "sex_other": "অন্যান্য", "sex_unknown": "অজানা",
+    "flag_low": "কম", "flag_high": "বেশি", "flag_abnormal": "অস্বাভাবিক", "flag_critical": "সংকটজনক"
+  }
+}

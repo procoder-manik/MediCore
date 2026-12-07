@@ -8,6 +8,7 @@ import { AppError } from '../common/errors.js';
 import { Mailer } from '../common/mailer.js';
 import { RateLimit } from '../common/rate-limit.js';
 import type { Env } from '../env.js';
+import { normalizePhone } from '../patients/patients.input.js';
 
 export const SESSION_HOURS = 12;
 
@@ -33,7 +34,9 @@ export class AuthService {
   ) {}
 
   private find(login: string) {
-    return this.db.run({}, async (tx) => (await tx.$queryRaw<LoginRow[]>`SELECT * FROM auth_find_user(${login})`)[0]);
+    // Patients sign in with a phone number, typed in whatever way they like.
+    const key = login.includes('@') ? login : normalizePhone(login);
+    return this.db.run({}, async (tx) => (await tx.$queryRaw<LoginRow[]>`SELECT * FROM auth_find_user(${key})`)[0]);
   }
 
   async login(login: string, password: string, code: string | undefined): Promise<string> {
@@ -106,9 +109,9 @@ export class AuthService {
   }
 
   /** Stores only the hash; the raw token goes to the account owner's mail. */
-  async issuePasswordLink(userId: string, email: string, purpose: 'invite' | 'password_reset') {
+  async issuePasswordLink(userId: string, email: string, purpose: 'invite' | 'password_reset' | 'portal_claim') {
     const token = randomToken();
-    const hours = purpose === 'invite' ? 72 : 1;
+    const hours = purpose === 'password_reset' ? 1 : 72;
     await this.db.run({ userId }, (tx) =>
       tx.auth_tokens.createMany({
         data: [{ user_id: userId, purpose, token_hash: sha256(token), expires_at: new Date(Date.now() + hours * 3_600_000) }],

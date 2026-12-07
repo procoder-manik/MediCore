@@ -13,6 +13,8 @@ const schema = z.object({
   APP_ORIGIN: z.url(),
   APP_ENCRYPTION_KEY: z.string().refine((v) => Buffer.from(v, 'base64').length === 32),
   // Relative paths are from the repository root, whatever the working directory is.
+  // Report PDFs. Never inside the web root.
+  FILES_DIR: z.string().default('.local/files').transform((p) => (isAbsolute(p) ? p : resolve(repoRoot, p))),
   MAIL_FILE: z.string().default('.local/mail.log').transform((p) => (isAbsolute(p) ? p : resolve(repoRoot, p))),
 });
 

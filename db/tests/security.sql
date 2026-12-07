@@ -131,6 +131,12 @@ UPDATE lab_results SET status='approved', approved_by=ctx_user(), approved_at=no
 INSERT INTO report_results VALUES (ctx_tenant(),'a0000000-0000-0000-0000-000000000085','a0000000-0000-0000-0000-000000000083');
 SELECT must_fail($q$ UPDATE lab_results SET amendment_reason='x' $q$, 'approved result is immutable');
 SELECT must_fail($q$ UPDATE report_versions SET report_number='R-2' $q$, 'published report is immutable');
+INSERT INTO report_releases (tenant_id,report_id,reason,released_by) VALUES
+ (ctx_tenant(),'a0000000-0000-0000-0000-000000000085','test',ctx_user());
+SELECT must_fail($q$ UPDATE report_releases SET reason='x' $q$, 'a release record cannot be edited');
+SET app.tenant_id = 'b0000000-0000-0000-0000-000000000000';
+SELECT must_equal('SELECT count(*) FROM report_releases', 0, 'releases are tenant isolated');
+SET app.tenant_id = 'a0000000-0000-0000-0000-000000000000';
 
 -- Serial queue
 INSERT INTO doctors (id,tenant_id,name) VALUES ('a0000000-0000-0000-0000-000000000091',ctx_tenant(),'Dr Test');

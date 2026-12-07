@@ -63,6 +63,11 @@ export default function Result() {
     run(() => call(`/lab/items/${id}/result/status`, { method: 'POST', body: { to, reason, seen: item!.seen } }));
   }
 
+  function amend() {
+    const reason = window.prompt(t('askAmendReason'));
+    if (reason) run(() => call(`/lab/items/${id}/amend`, { method: 'POST', body: { reason } }));
+  }
+
   function acknowledge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = Object.fromEntries(new FormData(event.currentTarget));
@@ -117,6 +122,9 @@ export default function Result() {
           {editable && item.parameters.length > 0 && <Button disabled={busy}>{t('saveValues')}</Button>}
         </form>
         <Alert>{problem && error(problem)}</Alert>
+        {item.result === 'approved' && holds('result.approve') && (
+          <div className="mt-3"><Button quiet disabled={busy} onClick={amend}>{t('amend')}</Button></div>
+        )}
         {/* Unsaved typing hides the review steps, so nobody submits values other than the ones on screen. */}
         {!dirty && hasValues && (
           <div className="mt-3 flex flex-wrap gap-2">

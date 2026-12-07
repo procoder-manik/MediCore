@@ -42,7 +42,7 @@ export class LabService {
           status: { not: 'cancelled' },
           ...(term
             ? { OR: [{ order_number: term }, { samples: { some: { barcode: term } } }] }
-            : { lab_order_items: { some: { status: { in: ['ordered', 'in_progress'] } } } }),
+            : { OR: [{ lab_order_items: { some: { status: { in: ['ordered', 'in_progress'] } } } }, { report_versions: { none: { status: 'published' } } }] }),
         },
         include: {
           patients: true,

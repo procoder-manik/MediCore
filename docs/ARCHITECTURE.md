@@ -65,12 +65,15 @@ GET|POST /catalog/tests · /catalog/packages · /referrers · /commission-rules
 POST /orders · GET /orders/:id · POST /orders/:id/cancel
 POST /orders/:id/samples · /samples/:id/transitions
 POST /order-items/:id/results · /results/:id/submit · /verify · /approve · /amend
-POST /orders/:id/reports · /reports/:id/revoke · GET /reports/:id/download
+GET|POST /lab/orders/:id/reports · POST /lab/items/:id/amend · POST /reports/:id/revoke|release · GET /reports/:id/download
 POST /invoices · /invoices/:id/issue · /void · /payments · /payments/:id/refunds
 POST /cash-sessions · /cash-sessions/:id/close
-GET  /portal/appointments · /portal/reports · /portal/invoices
+POST /patients/:id/portal · GET /portal · GET /portal/reports/:tenant/:id/download
 GET  /analytics/* · /audit-events
 ```
+
+## Reports
+The API prints each PDF with the Chrome or Edge installed on the server (`puppeteer-core`; set `CHROME_PATH` if it is elsewhere). A Linux server also needs a Bangla font such as Noto Sans Bengali. Files are kept in `FILES_DIR` (default `.local/files`), outside the web root; move them to private S3-compatible storage before production. Printing happens in the request: the worker is not built yet.
 
 ## Operations
 Environments: local, staging, production. Health checks, retry with dead-letter queue, encrypted backups with point-in-time recovery, quarterly restore drill, migrations released as a reviewed step.

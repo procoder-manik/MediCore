@@ -6,6 +6,7 @@ import { type Key, useT } from '../../../lib/i18n';
 import { Labels } from '../../../lib/labels';
 import { Alert, Button, Card, Field } from '../../../lib/ui';
 import { useWorkspace } from '../../../lib/workspace';
+import { Reports } from './reports';
 
 interface Order {
   id: string;
@@ -96,6 +97,7 @@ export default function Lab() {
               ))}
             </ul>
             <Button quiet onClick={() => setLabels(o)}>{t('printLabels')}</Button>
+            <Reports orderId={o.id} ready={o.items.every((i) => i.status === 'completed' || i.status === 'cancelled')} />
           </Card>
         ))}
       </div>

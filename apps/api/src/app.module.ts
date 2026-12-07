@@ -11,6 +11,11 @@ import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
 import { LabController } from './lab/lab.controller.js';
 import { LabService } from './lab/lab.service.js';
+import { PortalController } from './portal/portal.controller.js';
+import { PortalService } from './portal/portal.service.js';
+import { Files } from './reports/files.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReportsService } from './reports/reports.service.js';
 import { Db } from './common/db.js';
 import { ErrorFilter } from './common/errors.js';
 import { Mailer } from './common/mailer.js';
@@ -37,7 +42,7 @@ export class AppModule implements OnApplicationShutdown {
   static register(env: Env): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TenancyController, PatientsController, DirectoryController, SchedulingController, CatalogController, BillingController, LabController],
+      controllers: [HealthController, AuthController, TenancyController, PatientsController, DirectoryController, SchedulingController, CatalogController, BillingController, LabController, ReportsController, PortalController],
       providers: [
         { provide: 'ENV', useValue: env },
         // UTC session: the Prisma pg adapter writes timestamps without a zone, so any other zone shifts them.
@@ -57,6 +62,9 @@ export class AppModule implements OnApplicationShutdown {
         CatalogService,
         BillingService,
         LabService,
+        ReportsService,
+        PortalService,
+        { provide: Files, useFactory: () => new Files(env.FILES_DIR) },
       ],
     };
   }

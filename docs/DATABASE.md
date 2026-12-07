@@ -20,6 +20,8 @@
 
 `0003_order_idempotency` adds `lab_orders.idempotency_key` (unique per tenant) so a retried order cannot bill twice.
 
+`0004_reports_portal` adds `report_releases` (append-only), the policies that let a patient find their own links, and `portal_claim` tokens.
+
 ## State machines (enforced by triggers)
 - Appointment: booked → checked_in → in_consultation → completed; cancelled, no_show
 - Sample: pending → collected → received; collected/received → rejected (replacement sample points back with `replaces_id`)

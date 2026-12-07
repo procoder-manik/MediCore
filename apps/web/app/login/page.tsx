@@ -44,7 +44,7 @@ export default function Login() {
     <Shell>
       <Card>
         <form onSubmit={submit}>
-          <Field label={t('email')} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label={t('loginId')} type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Field label={t('password')} name="password" type="password" autoComplete="current-password" required />
           {needCode && <Field label={t('code')} name="code" autoComplete="one-time-code" required autoFocus />}
           <Alert>{problem && error(problem)}</Alert>

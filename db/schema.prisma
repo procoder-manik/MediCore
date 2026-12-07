@@ -505,6 +505,7 @@ model memberships {
   prescriptions                                              prescriptions[]
   reference_ranges                                           reference_ranges[]
   refunds                                                    refunds[]
+  report_releases                                            report_releases[]
   report_versions                                            report_versions[]
   sample_events                                              sample_events[]
 
@@ -752,22 +753,23 @@ model report_results {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model report_versions {
-  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id      String           @db.Uuid
-  branch_id      String           @db.Uuid
-  order_id       String           @db.Uuid
-  version        Int
-  report_number  String
-  file_id        String           @db.Uuid
-  status         String           @default("published")
-  status_reason  String?
-  published_by   String           @db.Uuid
-  published_at   DateTime         @default(now()) @db.Timestamptz(6)
-  report_results report_results[]
-  branches       branches         @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
-  files          files            @relation(fields: [tenant_id, file_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
-  lab_orders     lab_orders       @relation(fields: [tenant_id, order_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
-  memberships    memberships      @relation(fields: [tenant_id, published_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String           @db.Uuid
+  branch_id       String           @db.Uuid
+  order_id        String           @db.Uuid
+  version         Int
+  report_number   String
+  file_id         String           @db.Uuid
+  status          String           @default("published")
+  status_reason   String?
+  published_by    String           @db.Uuid
+  published_at    DateTime         @default(now()) @db.Timestamptz(6)
+  report_releases report_releases?
+  report_results  report_results[]
+  branches        branches         @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  files           files            @relation(fields: [tenant_id, file_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  lab_orders      lab_orders       @relation(fields: [tenant_id, order_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+  memberships     memberships      @relation(fields: [tenant_id, published_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([tenant_id, id])
   @@unique([tenant_id, order_id, version])
@@ -1004,4 +1006,17 @@ model users {
   patient_user_links  patient_user_links[]
   user_recovery_codes user_recovery_codes[]
   user_sessions       user_sessions[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model report_releases {
+  tenant_id       String          @db.Uuid
+  report_id       String          @db.Uuid
+  reason          String
+  released_by     String          @db.Uuid
+  released_at     DateTime        @default(now()) @db.Timestamptz(6)
+  memberships     memberships     @relation(fields: [tenant_id, released_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
+  report_versions report_versions @relation(fields: [tenant_id, report_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([tenant_id, report_id])
 }

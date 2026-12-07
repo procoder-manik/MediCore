@@ -94,6 +94,18 @@ export default function Patients() {
     }
   }
 
+  async function givePortal(id: string) {
+    if (!window.confirm(t('confirmPortal'))) return;
+    setProblem('');
+    setNotice('');
+    try {
+      const { sent } = await call<{ sent: boolean }>(`/patients/${id}/portal`, { method: 'POST', body: { relationship: 'self' } });
+      setNotice(t(sent ? 'portalSent' : 'portalLinked'));
+    } catch (e) {
+      setProblem(codeOf(e));
+    }
+  }
+
   if (!allowed) return <Card>{t('err_FORBIDDEN')}</Card>;
   const name = (p: Patient) => p.nameBn || p.nameEn;
   const born = (p: Patient) => (p.dateOfBirth ? `${p.dateOfBirth}${p.dobIsEstimated ? ` (${t('estimated')})` : ''}` : '—');
@@ -195,6 +207,7 @@ export default function Patients() {
             <div className="flex gap-2">
               {(!record || can('patient.write')) && <Button>{record ? t('save') : t('register')}</Button>}
               <Button quiet type="button" onClick={() => show(undefined)}>{t('cancel')}</Button>
+              {record && can('patient.write') && <Button quiet type="button" onClick={() => givePortal(record.id)}>{t('givePortal')}</Button>}
             </div>
           </form>
         </Card>

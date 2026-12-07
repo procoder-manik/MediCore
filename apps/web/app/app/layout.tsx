@@ -34,6 +34,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     api<Me>('/me').then(
       (data) => {
+        if (data.tenants.length === 0) return router.replace('/portal');
         setMe(data);
         setTenant((current) => current || data.tenants[0]?.id || '');
       },
