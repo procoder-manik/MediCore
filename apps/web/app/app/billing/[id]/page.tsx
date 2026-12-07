@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { codeOf } from '../../../../lib/api';
 import { type Key, useT } from '../../../../lib/i18n';
+import { Labels } from '../../../../lib/labels';
 import { Alert, Button, Card, Field } from '../../../../lib/ui';
 import { select, useWorkspace } from '../../../../lib/workspace';
 
@@ -16,6 +17,7 @@ interface Invoice {
   patient: { number: string; name: string; phone: string | null };
   orderNumber: string | null;
   referrer: string | null;
+  samples: { barcode: string; specimen: string }[];
   items: { description: string; total: string }[];
   subtotal: string;
   discount: string;
@@ -37,6 +39,7 @@ export default function Receipt() {
   const [version, setVersion] = useState(0);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
+  const [labels, setLabels] = useState(false);
   // Renewed only after a payment is stored, so a retry repeats the same payment.
   const [key, setKey] = useState(() => crypto.randomUUID());
 
@@ -83,8 +86,11 @@ export default function Receipt() {
       <div className="mb-3 flex gap-2 print:hidden">
         <Link href="/app/billing" className="rounded-lg border border-primary bg-white px-4 py-2 text-sm text-primary">{t('back')}</Link>
         <Button onClick={() => window.print()}>{t('printReceipt')}</Button>
+        {invoice.status === 'issued' && <Button quiet onClick={() => setLabels(true)}>{t('printLabels')}</Button>}
         {can('refund.approve') && invoice.status === 'issued' && Number(invoice.paid) === 0 && <Button quiet disabled={busy} onClick={cancelBill}>{t('voidBill')}</Button>}
       </div>
+      {labels && <Labels patient={`${invoice.patient.name} · ${invoice.patient.number}`} samples={invoice.samples} onDone={() => setLabels(false)} />}
+      <div className={labels ? 'print:hidden' : ''}>
       <Card>
         <div className="text-center">
           <h2 className="text-lg font-bold">{invoice.organization}</h2>
@@ -116,6 +122,7 @@ export default function Receipt() {
           </ul>
         )}
       </Card>
+      </div>
       <Alert>{problem && error(problem)}</Alert>
       {can('payment.take') && invoice.status === 'issued' && Number(invoice.due) > 0 && (
         <div className="print:hidden">

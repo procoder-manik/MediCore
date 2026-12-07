@@ -15,7 +15,7 @@ const duplicateKey = (error: unknown) => error instanceof Prisma.PrismaClientKno
 interface Line {
   description: string;
   unitPrice: number;
-  items: { testId: string; packageId: string | null; code: string; name: string; price: number }[];
+  items: { testId: string; packageId: string | null; code: string; name: string; price: number; specimen: string }[];
 }
 
 @Injectable()
@@ -33,7 +33,7 @@ export class BillingService {
     if (!(ctx.isOwner || ctx.permissions.has('order.create') || ctx.permissions.has('payment.take'))) throw forbidden();
   }
 
-  private async number(tx: Tx, type: 'order' | 'invoice', prefix: string) {
+  private async number(tx: Tx, type: 'order' | 'invoice' | 'sample', prefix: string) {
     const [row] = await tx.$queryRaw<{ value: bigint }[]>`SELECT next_number(${type}) AS value`;
     return `${prefix}-${String(row!.value).padStart(6, '0')}`;
   }
@@ -55,7 +55,7 @@ export class BillingService {
     const byId = new Map(tests.map((t) => [t.id, { ...t, cost: local.get(t.id) ?? paisa(t.price) }]));
     const item = (id: string, packageId: string | null, price: number) => {
       const t = byId.get(id)!;
-      return { testId: id, packageId, code: t.code, name: t.name_en, price };
+      return { testId: id, packageId, code: t.code, name: t.name_en, price, specimen: t.specimen };
     };
 
     return [
@@ -108,19 +108,27 @@ export class BillingService {
             ...(discount > 0 ? { discount_by: ctx.userId, discount_reason: input.discountReason } : {}), created_by: ctx.userId,
           },
         });
+        const tubes = new Map<string, string[]>();
         for (const line of lines) {
-          const created = [];
+          const created: { id: string }[] = [];
           for (const i of line.items) {
             created.push(await tx.lab_order_items.create({
               data: { tenant_id: ctx.tenantId, order_id: order.id, test_id: i.testId, package_id: i.packageId, test_code: i.code, test_name: i.name, price: taka(i.price) },
             }));
           }
+          line.items.forEach((i, n) => tubes.set(i.specimen, [...(tubes.get(i.specimen) ?? []), created[n]!.id]));
           await tx.invoice_items.createMany({
             data: [{
               tenant_id: ctx.tenantId, invoice_id: invoice.id, description: line.description, unit_price: taka(line.unitPrice),
               order_item_id: line.items[0]!.packageId ? null : created[0]!.id,
             }],
           });
+        }
+        for (const [specimen, itemIds] of tubes) {
+          const sample = await tx.samples.create({
+            data: { tenant_id: ctx.tenantId, branch_id: branchId, order_id: order.id, specimen, barcode: await this.number(tx, 'sample', 'S') },
+          });
+          await tx.sample_order_items.createMany({ data: itemIds.map((order_item_id) => ({ tenant_id: ctx.tenantId, sample_id: sample.id, order_item_id })) });
         }
         await tx.invoices.update({ where: { id: invoice.id }, data: { status: 'issued' } });
         await audit(tx, ctx, 'order.create', 'lab_order', order.id, { total: taka(subtotal - discount), discount: taka(discount) });
@@ -174,7 +182,7 @@ export class BillingService {
           branches: true,
           invoice_items: true,
           payments: { include: { refunds: true }, orderBy: { received_at: 'asc' } },
-          lab_orders: { select: { order_number: true, referrers: { select: { name: true } } } },
+          lab_orders: { select: { order_number: true, referrers: { select: { name: true } }, samples: { where: { status: { not: 'rejected' } }, orderBy: { barcode: 'asc' } } } },
         },
       });
       if (!invoice) throw new AppError(404, 'NOT_FOUND', 'Invoice not found');
@@ -192,6 +200,7 @@ export class BillingService {
         patient: { number: p.patient_number, name: p.name_bn ?? p.name_en, phone: p.phone, sex: p.sex, dateOfBirth: p.date_of_birth?.toISOString().slice(0, 10) ?? null },
         orderNumber: invoice.lab_orders?.order_number ?? null,
         referrer: invoice.lab_orders?.referrers?.name ?? null,
+        samples: invoice.lab_orders?.samples.map((s) => ({ barcode: s.barcode, specimen: s.specimen })) ?? [],
         items: invoice.invoice_items.map((i) => ({ description: i.description, quantity: i.quantity, unitPrice: i.unit_price.toFixed(2), total: i.line_total!.toFixed(2) })),
         subtotal: invoice.subtotal.toFixed(2),
         discount: invoice.discount.toFixed(2),
@@ -252,6 +261,11 @@ export class BillingService {
       if (invoice.status === 'void') throw new AppError(409, 'BAD_STATE', 'Already void');
       const held = invoice.payments.reduce((sum, p) => sum + paisa(p.amount) - p.refunds.reduce((r, f) => r + paisa(f.amount), 0), 0);
       if (held !== 0) throw new AppError(409, 'HAS_PAYMENTS', 'Refund the payments before voiding');
+      if (invoice.order_id) {
+        await tx.$queryRaw`SELECT 1 FROM lab_order_items WHERE order_id = ${invoice.order_id}::uuid ORDER BY id FOR UPDATE`;
+        const approved = await tx.lab_results.count({ where: { status: 'approved', lab_order_items: { order_id: invoice.order_id } } });
+        if (approved) throw new AppError(409, 'HAS_RESULTS', 'A test on this bill already has an approved result');
+      }
       await tx.invoices.update({ where: { id }, data: { status: 'void', void_reason: reason } });
       if (invoice.order_id) {
         await tx.lab_orders.update({ where: { id: invoice.order_id }, data: { status: 'cancelled', cancel_reason: reason } });

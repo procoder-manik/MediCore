@@ -57,6 +57,9 @@ GET|POST /catalog/tests · PUT /catalog/tests/:id · PUT /catalog/tests/:id/bran
 GET|POST /catalog/packages · PUT /catalog/packages/:id · GET|POST /referrers
 POST /orders   (patient, test and package ids, idempotencyKey; the server prices and issues the invoice)
 POST /invoices/search · GET /invoices/:id · POST /invoices/:id/payments · POST /invoices/:id/void
+GET|POST /catalog/tests/:id/parameters · PUT /catalog/parameters/:id · PUT /catalog/parameters/:id/range
+GET /lab/worklist?q= · PUT /lab/samples/:id/status · GET /lab/items/:id
+PUT /lab/items/:id/result · POST /lab/items/:id/result/status · POST /lab/items/:id/critical-ack
 POST /encounters · /encounters/:id/sign · /encounters/:id/addenda · /prescriptions/:id/sign
 GET|POST /catalog/tests · /catalog/packages · /referrers · /commission-rules
 POST /orders · GET /orders/:id · POST /orders/:id/cancel

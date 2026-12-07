@@ -20,3 +20,8 @@
 18. May reception give a discount, and is there a limit per role? [only `discount.approve` (owner, admin); no limit]
 19. How is a package price divided between its tests (matters later for commission and partial cancellation)? [in proportion to the tests' own prices]
 20. Should the receipt print test names in Bangla, and on which paper size (A4, A5, thermal)? [English catalogue name; browser print]
+21. The owner cannot verify, approve or set reference ranges by ownership alone; they need a lab approver account. Is that right where the owner is the pathologist? [yes; separate account until roles can be given to the owner]
+22. Must a critical value be recorded as notified before approval? [no; shown as pending, not blocking]
+23. Which reference and critical ranges does the pilot laboratory use, and who signs them off? [none shipped; entered by the lab approver]
+24. May a result be submitted with some parameters left empty? [yes; at least one value]
+25. Label size and barcode scanner model. [Code 39 of the sample number, browser print; not tried with a scanner]

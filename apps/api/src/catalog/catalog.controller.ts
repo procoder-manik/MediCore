@@ -35,6 +35,33 @@ const referrer = z.object({
   phone: optional(30),
 });
 
+const bound = z.union([z.literal(''), z.coerce.number()]).transform((v) => (v === '' ? null : v)).default(null);
+const parameter = z
+  .object({
+    code,
+    name,
+    valueType: z.enum(['numeric', 'text', 'choice']),
+    unit: optional(30),
+    choices: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+    sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  })
+  .refine((p) => p.valueType !== 'choice' || p.choices.length > 1, { path: ['choices'] });
+const range = z
+  .object({
+    sex: z.union([z.literal(''), z.enum(['female', 'male'])]).transform((v) => v || null).default(null),
+    ageMinDays: z.coerce.number().int().min(0).max(55000).default(0),
+    ageMaxDays: z.coerce.number().int().min(0).max(55000).default(55000),
+    low: bound,
+    high: bound,
+    criticalLow: bound,
+    criticalHigh: bound,
+    textRange: optional(200),
+  })
+  .refine((r) => r.ageMaxDays >= r.ageMinDays, { path: ['ageMaxDays'] })
+  .refine((r) => r.low === null || r.high === null || r.low <= r.high, { path: ['high'] });
+
+export type ParameterInput = z.infer<typeof parameter>;
+export type RangeInput = z.infer<typeof range>;
 export type TestInput = z.infer<typeof test>;
 export type PackageInput = z.infer<typeof pack>;
 export type ReferrerInput = z.infer<typeof referrer>;
@@ -66,6 +93,31 @@ export class CatalogController {
   @Put('catalog/tests/:id/branch-price')
   branchPrice(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.catalog.setBranchPrice(ctx, id, parse(branchPrice, body).price);
+  }
+
+  @InTenant()
+  @Get('catalog/tests/:id/parameters')
+  parameters(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.catalog.parameters(ctx, id);
+  }
+
+  @Requires('catalog.manage')
+  @Post('catalog/tests/:id/parameters')
+  addParameter(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.catalog.addParameter(ctx, id, parse(parameter, body));
+  }
+
+  @Requires('catalog.manage')
+  @Put('catalog/parameters/:id')
+  updateParameter(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.catalog.updateParameter(ctx, id, parse(parameter, body));
+  }
+
+  // A reference range is a clinical decision: the service wants the approver role itself, even from the owner.
+  @InTenant()
+  @Put('catalog/parameters/:id/range')
+  setRange(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.catalog.setRange(ctx, id, parse(range, body));
   }
 
   @InTenant()

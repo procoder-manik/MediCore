@@ -12,6 +12,7 @@ const PAGES: { href: string; label: Key }[] = [
   { href: '/app/patients', label: 'nav_patients' },
   { href: '/app/queue', label: 'nav_queue' },
   { href: '/app/billing', label: 'nav_billing' },
+  { href: '/app/lab', label: 'nav_lab' },
   { href: '/app/catalog', label: 'nav_catalog' },
   { href: '/app/doctors', label: 'nav_doctors' },
   { href: '/app', label: 'nav_admin' },

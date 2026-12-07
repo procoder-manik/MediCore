@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { type FormEvent, useEffect, useState } from 'react';
 import { codeOf } from '../../../lib/api';
 import { type Key, useT } from '../../../lib/i18n';
@@ -104,7 +105,7 @@ export default function Catalog() {
             {data.tests.map((x) => (
               <tr key={x.id} className={`border-t border-slate-100 ${x.isActive ? '' : 'text-muted line-through'}`}>
                 <td className="py-2 pr-3">{x.code}</td>
-                <td className="pr-3">{name(x)}</td>
+                <td className="pr-3"><Link href={`/app/catalog/${x.id}`} className="text-primary underline">{name(x)}</Link></td>
                 <td className="pr-3 text-right">
                   ৳{x.branchPrice ?? x.price}
                   {x.branchPrice && <span className="block text-xs text-muted">{t('branchPrice')} · {t('listPrice')} ৳{x.price}</span>}

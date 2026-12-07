@@ -3,7 +3,8 @@ import type { TenantContext } from '../access/context.js';
 import { audit } from '../common/audit.js';
 import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
-import type { PackageInput, ReferrerInput, TestInput } from './catalog.controller.js';
+import { todayInDhaka } from '../patients/patients.input.js';
+import type { PackageInput, ParameterInput, RangeInput, ReferrerInput, TestInput } from './catalog.controller.js';
 
 // ponytail: whole lists, a centre has a few hundred tests; add server search past a couple of thousand.
 const MAX = 2000;
@@ -64,6 +65,77 @@ export class CatalogService {
       }
       await audit(tx, ctx, 'test.branch_price', 'test', testId, { price: price ?? 'default' });
       return { id: testId };
+    });
+  }
+
+  parameters(ctx: TenantContext, testId: string) {
+    return this.db.run(ctx, async (tx) =>
+      (
+        await tx.test_parameters.findMany({
+          where: { test_id: testId },
+          include: { reference_ranges: { orderBy: { effective_from: 'desc' } } },
+          orderBy: [{ sort_order: 'asc' }, { code: 'asc' }],
+        })
+      ).map((p) => ({
+        id: p.id, code: p.code, name: p.name, valueType: p.value_type, unit: p.unit, choices: p.choices, sortOrder: p.sort_order,
+        ranges: p.reference_ranges.map((r) => ({
+          sex: r.sex, ageMinDays: r.age_min_days, ageMaxDays: r.age_max_days, low: r.low?.toString() ?? null, high: r.high?.toString() ?? null,
+          criticalLow: r.critical_low?.toString() ?? null, criticalHigh: r.critical_high?.toString() ?? null, textRange: r.text_range,
+          effectiveFrom: r.effective_from.toISOString().slice(0, 10),
+        })),
+      })),
+    );
+  }
+
+  private parameterData(input: ParameterInput) {
+    return {
+      code: input.code, name: input.name, value_type: input.valueType, unit: input.unit,
+      choices: input.valueType === 'choice' ? input.choices : [], sort_order: input.sortOrder,
+    };
+  }
+
+  addParameter(ctx: TenantContext, testId: string, input: ParameterInput) {
+    return this.db.run(ctx, async (tx) => {
+      if (!(await tx.tests.count({ where: { id: testId } }))) throw new AppError(404, 'NOT_FOUND', 'Test not found');
+      if (await tx.test_parameters.count({ where: { test_id: testId, code: input.code } })) throw taken();
+      const row = await tx.test_parameters.create({ data: { tenant_id: ctx.tenantId, test_id: testId, ...this.parameterData(input) } });
+      await audit(tx, ctx, 'parameter.create', 'test_parameter', row.id);
+      return { id: row.id };
+    });
+  }
+
+  updateParameter(ctx: TenantContext, id: string, input: ParameterInput) {
+    return this.db.run(ctx, async (tx) => {
+      const current = await tx.test_parameters.findFirst({ where: { id } });
+      if (!current) throw new AppError(404, 'NOT_FOUND', 'Parameter not found');
+      if (await tx.test_parameters.count({ where: { test_id: current.test_id, code: input.code, id: { not: id } } })) throw taken();
+      await tx.test_parameters.update({ where: { id }, data: this.parameterData(input) });
+      await audit(tx, ctx, 'parameter.update', 'test_parameter', id);
+      return { id };
+    });
+  }
+
+  /** Takes effect today. Stored results keep the range text they were entered with. */
+  setRange(ctx: TenantContext, parameterId: string, input: RangeInput) {
+    if (!ctx.permissions.has('result.approve')) throw new AppError(403, 'FORBIDDEN', 'You do not have permission');
+    return this.db.run(ctx, async (tx) => {
+      if (!(await tx.test_parameters.count({ where: { id: parameterId } }))) throw new AppError(404, 'NOT_FOUND', 'Parameter not found');
+      const key = {
+        parameter_id: parameterId, sex: input.sex, age_min_days: input.ageMinDays, age_max_days: input.ageMaxDays,
+        effective_from: new Date(todayInDhaka()),
+      };
+      const data = {
+        low: input.low, high: input.high, critical_low: input.criticalLow, critical_high: input.criticalHigh,
+        text_range: input.textRange, approved_by: ctx.userId,
+      };
+      const today = await tx.reference_ranges.findFirst({ where: key });
+      const row = today
+        ? await tx.reference_ranges.update({ where: { id: today.id }, data })
+        : await tx.reference_ranges.create({ data: { tenant_id: ctx.tenantId, ...key, ...data } });
+      await audit(tx, ctx, 'reference_range.set', 'test_parameter', parameterId, {
+        low: String(input.low ?? ''), high: String(input.high ?? ''), sex: input.sex ?? 'any',
+      });
+      return { id: row.id };
     });
   }
 
