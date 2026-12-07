@@ -35,6 +35,7 @@ Tenant isolation; branch scope on tables with `branch_id`; same-tenant reference
 - Report release policy for dues; published report covers the intended results.
 - Reference range selection and flagging; discount limits; commission calculation.
 - `updated_at`.
+- Patient number: `next_number('patient')`, shown as `P-000001` (format to be confirmed). Duplicate check is a warning, not a constraint.
 
 ## Not yet in the schema
 Tenant branding/report templates, diagnosis coding, patient documents, merge-request approval. Add each by migration in its roadmap phase.

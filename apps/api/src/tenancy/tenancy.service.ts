@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { TenantContext } from '../access/context.js';
 import { AuthService } from '../auth/auth.service.js';
+import { audit } from '../common/audit.js';
 import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
 
@@ -13,12 +14,6 @@ export class TenancyService {
     @Inject(Db) private readonly db: Db,
     @Inject(AuthService) private readonly auth: AuthService,
   ) {}
-
-  private audit(tx: Tx, ctx: TenantContext, action: string, type: string, id: string, metadata: Record<string, string> = {}) {
-    return tx.audit_events.createMany({
-      data: [{ tenant_id: ctx.tenantId, branch_id: ctx.branchId, actor_user_id: ctx.userId, action, resource_type: type, resource_id: id, metadata }],
-    });
-  }
 
   /** Locks per tenant so parallel requests cannot pass the plan limit together. */
   private async plan(tx: Tx, tenantId: string) {
@@ -57,7 +52,7 @@ export class TenancyService {
       if ((await tx.branches.count()) >= plan.max_branches) throw new AppError(409, 'PLAN_LIMIT', 'Branch limit of your plan is reached');
       if (await tx.branches.findFirst({ where: { code: input.code } })) throw new AppError(409, 'DUPLICATE', 'This branch code is already used');
       const branch = await tx.branches.create({ data: { tenant_id: ctx.tenantId, ...input }, select: { id: true, code: true, name: true } });
-      await this.audit(tx, ctx, 'branch.create', 'branch', branch.id, { code: branch.code });
+      await audit(tx, ctx, 'branch.create', 'branch', branch.id, { code: branch.code });
       return branch;
     });
   }
@@ -119,7 +114,7 @@ export class TenancyService {
         data: [{ tenant_id: ctx.tenantId, membership_id: membership.id, branch_id: branch.id, role_id: role.id }],
         skipDuplicates: true,
       });
-      await this.audit(tx, ctx, 'staff.assign', 'membership', membership.id, { branch: branch.code, role: role.code });
+      await audit(tx, ctx, 'staff.assign', 'membership', membership.id, { branch: branch.code, role: role.code });
       return { membershipId: membership.id, userId, needsInvite: !existing || existing.status === 'invited' };
     });
 
@@ -140,7 +135,7 @@ export class TenancyService {
       if (target.is_owner || target.id === ctx.membershipId || !(ctx.isOwner || covers)) throw forbidden();
       const next = status === 'active' && target.users.status === 'invited' ? 'invited' : status;
       await tx.memberships.update({ where: { id: target.id }, data: { status: next } });
-      await this.audit(tx, ctx, status === 'active' ? 'staff.reactivate' : 'staff.suspend', 'membership', target.id);
+      await audit(tx, ctx, status === 'active' ? 'staff.reactivate' : 'staff.suspend', 'membership', target.id);
       return { id: target.id, status: next };
     });
   }

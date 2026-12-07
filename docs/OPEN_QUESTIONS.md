@@ -10,3 +10,7 @@
 8. Hosting location under the Personal Data Protection Act, 2026. [undecided; blocks production]
 9. Report templates, signatory credentials, retention period. [from pilot and counsel]
 10. May the same person enter and approve a result? [allowed unless the facility forbids it]
+11. Patient merge: who reviews and approves it, which record survives, and can it be undone? [not built; duplicates are only warned about]
+12. Which consents must be recorded, with what wording, and may a patient be registered without them? [`records` and `sms` recorded as ticked; registration is not blocked]
+13. SECURITY.md limits patient access for doctors (assigned), lab (limited) and cashier (billing). [not yet enforced: any role with `patient.read` sees every patient of the organization; settle before pilot]
+14. Departments and doctors are organization wide. May a branch administrator change them, or only the owner? [anyone with `settings.manage`]

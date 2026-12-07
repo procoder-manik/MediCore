@@ -6,10 +6,10 @@ import { base32, decrypt, encrypt, hashPassword, matchTotp, randomToken, sha256,
 import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
 import { Mailer } from '../common/mailer.js';
+import { RateLimit } from '../common/rate-limit.js';
 import type { Env } from '../env.js';
 
 export const SESSION_HOURS = 12;
-const WINDOW_SECONDS = 15 * 60;
 
 interface LoginRow {
   id: string;
@@ -29,14 +29,8 @@ export class AuthService {
     @Inject(Redis) private readonly redis: Redis,
     @Inject(Mailer) private readonly mailer: Mailer,
     @Inject('ENV') private readonly env: Env,
+    @Inject(RateLimit) private readonly rateLimit: RateLimit,
   ) {}
-
-  private async limit(key: string, max: number) {
-    const name = `rl:${sha256(key)}`;
-    const count = await this.redis.incr(name);
-    if (count === 1) await this.redis.expire(name, WINDOW_SECONDS);
-    if (count > max) throw new AppError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.');
-  }
 
   private find(login: string) {
     return this.db.run({}, async (tx) => (await tx.$queryRaw<LoginRow[]>`SELECT * FROM auth_find_user(${login})`)[0]);
@@ -44,7 +38,7 @@ export class AuthService {
 
   async login(login: string, password: string, code: string | undefined): Promise<string> {
     const key = `login:${login.toLowerCase()}`;
-    await this.limit(key, 10);
+    await this.rateLimit.hit(key, 10);
     const user = await this.find(login);
     const ok = await verifyPassword(password, user?.password_hash ?? (await this.dummyHash));
     if (!ok || !user?.password_hash || user.status !== 'active') {
@@ -54,7 +48,7 @@ export class AuthService {
       if (!code) throw new AppError(401, 'MFA_REQUIRED', 'Enter the code from your authenticator app');
       if (!(await this.checkSecondFactor(user, code))) throw new AppError(401, 'BAD_MFA_CODE', 'That code is not correct');
     }
-    await this.redis.del(`rl:${sha256(key)}`);
+    await this.rateLimit.clear(key);
 
     const token = randomToken();
     await this.db.run({ userId: user.id }, (tx) =>
@@ -125,7 +119,7 @@ export class AuthService {
 
   /** Same answer whether or not the account exists. */
   async forgotPassword(email: string) {
-    await this.limit(`forgot:${email.toLowerCase()}`, 3);
+    await this.rateLimit.hit(`forgot:${email.toLowerCase()}`, 3);
     const user = await this.find(email);
     if (user?.status === 'active') await this.issuePasswordLink(user.id, email, 'password_reset');
     else if (user?.status === 'invited') await this.issuePasswordLink(user.id, email, 'invite');
@@ -161,7 +155,7 @@ export class AuthService {
   }
 
   async mfaEnable(session: Session, code: string) {
-    await this.limit(`mfa:${session.userId}`, 10);
+    await this.rateLimit.hit(`mfa:${session.userId}`, 10);
     const recoveryCodes = Array.from({ length: 8 }, () => `rc-${randomUUID().slice(0, 13)}`);
     await this.db.run({ userId: session.userId }, async (tx) => {
       const user = await tx.users.findUniqueOrThrow({ where: { id: session.userId } });

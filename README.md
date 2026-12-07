@@ -38,7 +38,7 @@ pnpm dev
 ```
 Web: http://localhost:3000 · API: http://localhost:3001/api/v1/health
 
-এই drive ধীর হলে API চালু হতে কয়েক মিনিট লাগতে পারে।
+এই drive ধীর হলে API চালু হতে কয়েক মিনিট লাগতে পারে। `pnpm dev` বা `pnpm check` হঠাৎ `VirtualAlloc failed` বা exit code `-1073740791` দিয়ে বন্ধ হলে মেশিনের memory শেষ হয়ে গেছে; কিছু app বন্ধ করে আবার চালান।
 
 ## প্রথম প্রতিষ্ঠান ও login
 ```powershell
@@ -53,8 +53,8 @@ pnpm check
 
 ## পরের ধাপের prompt
 ```
-Read CLAUDE.md and the files it lists. Implement Phase 2 from docs/ROADMAP.md only.
+Read CLAUDE.md and the files it lists. Implement Phase 3 from docs/ROADMAP.md only.
 Show me the plan first, then build it, run the checks and report what passed.
 ```
 
-Phase 0 (ভিত্তি) ও Phase 1 (login, দুই ধাপের যাচাই, প্রতিষ্ঠান, শাখা, কর্মী, permission) তৈরি; রোগী, billing বা lab feature এখনও নেই। Production-এর আগে আসল email service, clinical, আইনগত ও security যাচাই দরকার।
+Phase 0 (ভিত্তি) ও Phase 1 (login, দুই ধাপের যাচাই, প্রতিষ্ঠান, শাখা, কর্মী, permission) এবং Phase 2 (রোগী, বিভাগ, ডাক্তার) তৈরি; serial, billing বা lab feature এখনও নেই। Production-এর আগে আসল email service, clinical, আইনগত ও security যাচাই দরকার।

@@ -20,7 +20,7 @@ db/  docs/  ui/  infra/docker  scripts/
 ```
 
 ## API modules
-auth, tenancy, access, patients, scheduling, clinical, catalog, referrals, orders, samples, results, reports, billing, portal, notifications, analytics, audit, platform.
+auth, tenancy, access, patients, directory (departments, doctors), scheduling, clinical, catalog, referrals, orders, samples, results, reports, billing, portal, notifications, analytics, audit, platform.
 A module owns its controller, DTOs, service, queries and tests; others call its exported service only.
 
 ## Request flow
@@ -46,9 +46,10 @@ Prefix `/api/v1`; errors `{code, message, requestId, fields?}`; bounded paginati
 ```
 POST /auth/login · /auth/logout · /auth/password/forgot · /auth/password/set · /auth/mfa/setup · /auth/mfa/enable · GET /me · GET /context
 PUT /staff/:id/status
-GET|POST /branches · /departments · /staff · /roles
-GET|POST /patients · GET|PATCH /patients/:id
-GET|POST /doctors · /doctor-sessions · /appointments · POST /appointments/:id/transitions
+GET|POST /branches · /staff · /roles
+POST /patients · /patients/search (term in the body, not the URL) · GET|PUT /patients/:id
+GET|POST /departments · /doctors · PUT /doctors/:id
+GET|POST /doctor-sessions · /appointments · POST /appointments/:id/transitions
 POST /encounters · /encounters/:id/sign · /encounters/:id/addenda · /prescriptions/:id/sign
 GET|POST /catalog/tests · /catalog/packages · /referrers · /commission-rules
 POST /orders · GET /orders/:id · POST /orders/:id/cancel
