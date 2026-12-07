@@ -12,7 +12,8 @@
     "test": "pnpm -r run test",
     "db:migrate": "prisma migrate deploy",
     "db:pull": "prisma db pull && prisma generate",
-        "db:restore-drill": "node --env-file-if-exists=.env scripts/restore-drill.mjs",
+    "db:app-login": "node --env-file-if-exists=.env scripts/create-app-login.mjs",
+    "db:restore-drill": "node --env-file-if-exists=.env scripts/restore-drill.mjs",
     "db:setup": "pnpm run db:migrate && pnpm run db:app-login",
     "platform:create-tenant": "node --env-file-if-exists=.env scripts/create-tenant.mjs",
     "check": "pnpm run lint && pnpm run build && pnpm run typecheck && pnpm run test"
