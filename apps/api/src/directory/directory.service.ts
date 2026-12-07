@@ -17,6 +17,7 @@ const doctorRow = (d: Prisma.doctorsGetPayload<object>) => ({
   registrationNumber: d.registration_number,
   consultationFee: d.consultation_fee.toFixed(2),
   isActive: d.is_active,
+  linked: d.user_id !== null,
 });
 
 const doctorColumns = (input: Doctor) => ({
@@ -56,6 +57,25 @@ export class DirectoryService {
       const row = await tx.doctors.create({ data: { tenant_id: ctx.tenantId, ...doctorColumns(input) } });
       await audit(tx, ctx, 'doctor.create', 'doctor', row.id, { fee: input.consultationFee });
       return doctorRow(row);
+    });
+  }
+
+  /** Ties a staff account to a doctor profile, which is what lets that person sign as this doctor. */
+  linkAccount(ctx: TenantContext, id: string, email: string) {
+    return this.db.run(ctx, async (tx) => {
+      if (!(await tx.doctors.findFirst({ where: { id } }))) throw new AppError(404, 'NOT_FOUND', 'Doctor not found');
+      let userId: string | null = null;
+      if (email) {
+        const member = await tx.memberships.findFirst({ where: { tenant_id: ctx.tenantId, users: { email } } });
+        if (!member) throw new AppError(400, 'VALIDATION', 'No staff member has this email', ['email']);
+        if (await tx.doctors.count({ where: { user_id: member.user_id, id: { not: id } } })) {
+          throw new AppError(409, 'DUPLICATE', 'This account is already linked to another doctor');
+        }
+        userId = member.user_id;
+      }
+      await tx.doctors.update({ where: { id }, data: { user_id: userId } });
+      await audit(tx, ctx, userId ? 'doctor.link' : 'doctor.unlink', 'doctor', id, userId ? { userId } : {});
+      return { id, linked: userId !== null };
     });
   }
 

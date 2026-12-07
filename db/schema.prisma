@@ -237,6 +237,7 @@ model doctor_sessions {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model doctors {
   id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id           String             @db.Uuid
@@ -272,6 +273,7 @@ model encounter_addenda {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model encounters {
   id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id         String              @db.Uuid
@@ -664,6 +666,7 @@ model prescription_items {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model prescriptions {
   id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String               @db.Uuid
@@ -672,6 +675,7 @@ model prescriptions {
   status             String               @default("draft")
   signed_by          String?              @db.Uuid
   signed_at          DateTime?            @db.Timestamptz(6)
+  signed_header      Json?
   prescription_items prescription_items[]
   encounters         encounters           @relation(fields: [tenant_id, encounter_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
   memberships        memberships?         @relation(fields: [tenant_id, signed_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)

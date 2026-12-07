@@ -53,8 +53,9 @@ pnpm check
 
 ## পরের ধাপের prompt
 ```
-Read CLAUDE.md and the files it lists. Implement Phase 7 from docs/ROADMAP.md only.
+Read CLAUDE.md and the files it lists. Implement Phase 8 from docs/ROADMAP.md only.
 Show me the plan first, then build it, run the checks and report what passed.
 ```
 
 Phase 0 (ভিত্তি) ও Phase 1 (login, দুই ধাপের যাচাই, প্রতিষ্ঠান, শাখা, কর্মী, permission) Phase 2 (রোগী, বিভাগ, ডাক্তার) Phase 3 (চেম্বার, সিরিয়াল, কিউ) এবং Phase 4 (টেস্ট ও মূল্য, রেফারার, বিল, টাকা গ্রহণ, রসিদ) তৈরি; Phase 5 (বারকোড, নমুনা, ফলাফল, যাচাই ও অনুমোদন) তৈরি; Phase 6 (PDF রিপোর্ট, সংশোধন, বকেয়ায় আটকানো, রোগীর portal) তৈরি। রিপোর্ট বানাতে মেশিনে Chrome বা Edge লাগে (অন্য জায়গায় থাকলে `CHROME_PATH`)। টাকা ফেরত (refund), cash close ও commission হিসাব Phase 8-এ। Pilot-এর আগে অন্তত একটি diagnostic center দেখে `docs/OPEN_QUESTIONS.md`-এর ১–৫ ঠিক করুন। Production-এর আগে আসল email service, clinical, আইনগত ও security যাচাই দরকার।
+Phase 7 (কনসালটেশন, প্রেসক্রিপশন, addendum) তৈরি। ডাক্তার ব্যবহার করতে আগে "ডাক্তার" পাতায় তাঁর স্টাফ অ্যাকাউন্ট প্রোফাইলের সাথে যুক্ত করতে হবে।

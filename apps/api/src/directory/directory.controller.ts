@@ -20,6 +20,9 @@ const doctor = z.object({
   isActive: z.boolean().default(true),
 });
 
+// Empty unlinks.
+const account = z.object({ email: z.union([z.literal(''), z.email().max(254)]) });
+
 export type Department = z.infer<typeof department>;
 export type Doctor = z.infer<typeof doctor>;
 
@@ -56,5 +59,11 @@ export class DirectoryController {
   @Put('doctors/:id')
   updateDoctor(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     return this.directory.updateDoctor(ctx, id, parse(doctor, body));
+  }
+
+  @Requires('settings.manage')
+  @Put('doctors/:id/account')
+  linkAccount(@Tenant() ctx: TenantContext, @Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    return this.directory.linkAccount(ctx, id, parse(account, body).email.toLowerCase());
   }
 }

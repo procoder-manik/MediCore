@@ -19,6 +19,7 @@ interface Doctor {
   registrationNumber: string | null;
   consultationFee: string;
   isActive: boolean;
+  linked: boolean;
 }
 
 const money = (value: string, lang: string) =>
@@ -55,6 +56,18 @@ export default function Doctors() {
     }
   }
 
+  async function link(d: Doctor) {
+    const email = window.prompt(t('askAccountEmail'));
+    if (email === null) return;
+    setProblem('');
+    try {
+      await call(`/doctors/${d.id}/account`, { method: 'PUT', body: { email: email.trim() } });
+      setVersion((v) => v + 1);
+    } catch (e) {
+      setProblem(codeOf(e));
+    }
+  }
+
   if (!data) return <Card>{problem ? error(problem) : t('loading')}</Card>;
 
   return (
@@ -67,9 +80,14 @@ export default function Doctors() {
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2">
                 <span>
                   <strong>{d.name}</strong>{d.specialty && ` · ${d.specialty}`} · {money(d.consultationFee, lang)}
-                  <span className="block text-muted">{[d.qualifications, d.registrationNumber, d.isActive ? t('activeDoctor') : t('inactiveDoctor')].filter(Boolean).join(' · ')}</span>
+                  <span className="block text-muted">{[d.qualifications, d.registrationNumber, d.isActive ? t('activeDoctor') : t('inactiveDoctor'), d.linked && t('accountLinked')].filter(Boolean).join(' · ')}</span>
                 </span>
-                {manages && <Button quiet onClick={() => setEditing(d)}>{t('edit')}</Button>}
+                {manages && (
+                  <span className="flex gap-2">
+                    <Button quiet onClick={() => link(d)}>{t('linkAccount')}</Button>
+                    <Button quiet onClick={() => setEditing(d)}>{t('edit')}</Button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

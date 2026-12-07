@@ -11,6 +11,7 @@ import { TwoStep } from './two-step';
 const PAGES: { href: string; label: Key }[] = [
   { href: '/app/patients', label: 'nav_patients' },
   { href: '/app/queue', label: 'nav_queue' },
+  { href: '/app/clinic', label: 'nav_clinic' },
   { href: '/app/billing', label: 'nav_billing' },
   { href: '/app/lab', label: 'nav_lab' },
   { href: '/app/catalog', label: 'nav_catalog' },

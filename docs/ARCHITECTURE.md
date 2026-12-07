@@ -60,7 +60,9 @@ POST /invoices/search · GET /invoices/:id · POST /invoices/:id/payments · POS
 GET|POST /catalog/tests/:id/parameters · PUT /catalog/parameters/:id · PUT /catalog/parameters/:id/range
 GET /lab/worklist?q= · PUT /lab/samples/:id/status · GET /lab/items/:id
 PUT /lab/items/:id/result · POST /lab/items/:id/result/status · POST /lab/items/:id/critical-ack
-POST /encounters · /encounters/:id/sign · /encounters/:id/addenda · /prescriptions/:id/sign
+PUT /doctors/:id/account · GET /clinic/queue
+POST /encounters · GET|PUT /encounters/:id · PUT /encounters/:id/prescription
+POST /encounters/:id/sign · /encounters/:id/addenda · /prescriptions/:id/sign
 GET|POST /catalog/tests · /catalog/packages · /referrers · /commission-rules
 POST /orders · GET /orders/:id · POST /orders/:id/cancel
 POST /orders/:id/samples · /samples/:id/transitions

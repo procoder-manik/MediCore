@@ -22,6 +22,8 @@
 
 `0004_reports_portal` adds `report_releases` (append-only), the policies that let a patient find their own links, and `portal_claim` tokens.
 
+`0005_clinical` allows one account per doctor, one consultation per serial and one draft and one signed prescription per consultation, adds `prescriptions.signed_header` (doctor and patient as printed at signing) and refuses an addendum on an unsigned consultation.
+
 ## State machines (enforced by triggers)
 - Appointment: booked → checked_in → in_consultation → completed; cancelled, no_show
 - Sample: pending → collected → received; collected/received → rejected (replacement sample points back with `replaces_id`)

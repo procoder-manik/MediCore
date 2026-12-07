@@ -148,12 +148,35 @@ INSERT INTO appointments (tenant_id,branch_id,session_id,patient_id) VALUES
 SELECT must_fail($q$ INSERT INTO appointments (tenant_id,branch_id,session_id,patient_id)
   VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-000000000092','a0000000-0000-0000-0000-0000000000a2') $q$,
   'full session rejects another serial');
+
+-- Consultation: signed records cannot change
+INSERT INTO encounters (id,tenant_id,branch_id,patient_id,doctor_id,chief_complaint) VALUES
+ ('a0000000-0000-0000-0000-0000000000c1',ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000a1',
+  'a0000000-0000-0000-0000-000000000091','test');
+SELECT must_fail($q$ INSERT INTO encounter_addenda (tenant_id,encounter_id,note,reason,created_by)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000c1','x','x',ctx_user()) $q$, 'no addendum on a draft');
+INSERT INTO prescriptions (id,tenant_id,encounter_id) VALUES
+ ('a0000000-0000-0000-0000-0000000000c2',ctx_tenant(),'a0000000-0000-0000-0000-0000000000c1');
+INSERT INTO prescription_items (tenant_id,prescription_id,medicine,dose,frequency,duration)
+ VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000c2','Test','1','1','1');
+UPDATE encounters SET status='signed', signed_by=ctx_user(), signed_at=now();
+UPDATE prescriptions SET status='signed', signed_by=ctx_user(), signed_at=now();
+SELECT must_fail($q$ UPDATE encounters SET chief_complaint='y' $q$, 'signed consultation is immutable');
+SELECT must_fail($q$ UPDATE prescriptions SET advice='y' $q$, 'signed prescription is immutable');
+SELECT must_fail($q$ UPDATE prescriptions SET status='draft' $q$, 'signed prescription cannot return to draft');
+SELECT must_fail($q$ UPDATE prescription_items SET dose='2' $q$, 'signed medicines are immutable');
+SELECT must_fail($q$ DELETE FROM prescription_items $q$, 'signed medicines cannot be removed');
+INSERT INTO encounter_addenda (tenant_id,encounter_id,note,reason,created_by)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000c1','x','x',ctx_user());
+SELECT must_fail($q$ UPDATE encounter_addenda SET note='y' $q$, 'an addendum cannot be edited');
+
 SELECT must_equal($q$ SELECT next_number('patient') + next_number('patient') $q$, 3, 'business numbers increase');
 
 -- Branch scope
 SET app.branch_ids = 'a0000000-0000-0000-0000-0000000000b2';
 SELECT must_equal('SELECT count(*) FROM invoices', 0, 'other branch cannot see invoices');
 SELECT must_equal('SELECT count(*) FROM lab_orders', 0, 'other branch cannot see orders');
+SELECT must_equal('SELECT count(*) FROM encounters', 0, 'other branch cannot see consultations');
 SELECT must_fail($q$ INSERT INTO lab_orders (tenant_id,branch_id,patient_id,order_number)
   VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000a1','ORD-2') $q$,
   'cannot write into an unassigned branch');

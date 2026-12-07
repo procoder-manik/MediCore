@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError, codeOf } from '../../lib/api';
+import { line, type Medicine } from '../app/clinic/[id]/prescription';
 import { download } from '../../lib/download';
 import { type Key, useT } from '../../lib/i18n';
 import { Alert, Button, Card, Shell } from '../../lib/ui';
@@ -11,6 +12,7 @@ interface Organization {
   name: string;
   reports: { id: string; number: string; version: number; publishedAt: string; held: boolean; patient: string; tests: string[] }[];
   bills: { number: string; createdAt: string; total: string; due: string; patient: string }[];
+  prescriptions: { id: string; signedAt: string; patient: string; doctor: string; followUpDate: string | null; advice: string | null; items: Medicine[] }[];
   appointments: { date: string; serial: number; status: string; doctor: string; patient: string }[];
 }
 
@@ -51,6 +53,17 @@ export default function Portal() {
                     {t('download')}
                   </Button>
                 )}
+              </div>
+            ))}
+          </Card>
+          <Card title={t('prescriptions')}>
+            {o.prescriptions.length === 0 && <p className="text-sm">{t('noResults')}</p>}
+            {o.prescriptions.map((p) => (
+              <div key={p.id} className="border-t border-slate-100 py-2 text-sm">
+                <p className="text-muted">{p.patient} · {p.doctor} · {day(p.signedAt)}</p>
+                {p.items.map((m, n) => <p key={n}>{line(m)}</p>)}
+                {p.advice && <p className="whitespace-pre-wrap">{t('advice')}: {p.advice}</p>}
+                {p.followUpDate && <p>{t('followUp')}: {p.followUpDate}</p>}
               </div>
             ))}
           </Card>

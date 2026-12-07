@@ -79,6 +79,13 @@ export class PortalService {
             orderBy: { created_at: 'desc' },
             take: 50,
           });
+          // Prescriptions carry no branch of their own; the signed header already holds what was printed.
+          const prescriptions = await tx.prescriptions.findMany({
+            where: { status: 'signed', encounters: { patient_id: { in: patientIds } } },
+            include: { encounters: { select: { patient_id: true, follow_up_date: true } }, prescription_items: { orderBy: { sort_order: 'asc' } } },
+            orderBy: { signed_at: 'desc' },
+            take: 50,
+          });
           const name = new Map(patients.map((p) => [p.id, (p.name_bn ?? p.name_en)!]));
           const listed = [];
           for (const r of reports) {
@@ -93,6 +100,15 @@ export class PortalService {
             name: tenant.name,
             reports: listed,
             bills: bills.map((b) => ({ number: b.invoice_number, createdAt: b.created_at, total: b.total, due: b.due, patient: name.get(b.patient_id) })),
+            prescriptions: prescriptions.map((p) => ({
+              id: p.id, signedAt: p.signed_at, patient: name.get(p.encounters.patient_id),
+              doctor: (p.signed_header as { doctor?: string } | null)?.doctor,
+              followUpDate: p.encounters.follow_up_date?.toISOString().slice(0, 10) ?? null,
+              advice: p.advice,
+              items: p.prescription_items.map((i) => ({
+                medicine: i.medicine, strength: i.strength, dose: i.dose, route: i.route, frequency: i.frequency, duration: i.duration, instructions: i.instructions,
+              })),
+            })),
             appointments: appointments.map((a) => ({
               date: a.doctor_sessions.session_date.toISOString().slice(0, 10), serial: a.serial_no, status: a.status,
               doctor: a.doctor_sessions.doctors.name, patient: name.get(a.patient_id),

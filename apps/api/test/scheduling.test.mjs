@@ -75,6 +75,7 @@ before(async () => {
     people[name] = await activate(name);
   }
   doctorId = ok(await call('POST', '/doctors', { ...owner, body: { name: 'Dr Queue', consultationFee: '500' } }), 201).id;
+  ok(await call('PUT', `/doctors/${doctorId}/account`, { ...owner, body: { email: mail('doc') } }));
   patients = [];
   for (let i = 0; i < 12; i++) {
     patients.push(ok(await call('POST', '/patients', { body: { nameEn: `Patient ${run} ${i}`, sex: 'other' } })).created.id);

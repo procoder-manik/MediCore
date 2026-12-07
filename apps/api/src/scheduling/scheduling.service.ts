@@ -200,6 +200,10 @@ export class SchedulingService {
       if (!found) throw notFound('Appointment');
       const session = await this.lockSession(tx, found.session_id);
       const current = await tx.appointments.findFirstOrThrow({ where: { id } });
+      if (!ctx.isOwner && !ctx.permissions.has('appointment.manage') &&
+        !(await tx.doctors.count({ where: { id: session.doctor_id, user_id: ctx.userId } }))) {
+        throw new AppError(403, 'FORBIDDEN', 'This is another doctor’s patient');
+      }
 
       const moves: Record<string, string[]> = {
         booked: ['checked_in', 'cancelled', 'no_show'], checked_in: ['in_consultation', 'cancelled'], in_consultation: ['completed'],
