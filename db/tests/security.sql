@@ -107,6 +107,10 @@ INSERT INTO test_parameters (id,tenant_id,test_id,code,name,value_type,unit) VAL
  ('a0000000-0000-0000-0000-000000000072',ctx_tenant(),'a0000000-0000-0000-0000-000000000071','HB','Haemoglobin','numeric','g/dL');
 INSERT INTO lab_orders (id,tenant_id,branch_id,patient_id,order_number) VALUES
  ('a0000000-0000-0000-0000-000000000081',ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000a1','ORD-1');
+UPDATE lab_orders SET idempotency_key = 'k-order' WHERE id = 'a0000000-0000-0000-0000-000000000081';
+SELECT must_fail($q$ INSERT INTO lab_orders (tenant_id,branch_id,patient_id,order_number,idempotency_key) VALUES
+ (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000a1','ORD-2','k-order') $q$,
+  'same idempotency key cannot create two orders');
 INSERT INTO lab_order_items (id,tenant_id,order_id,test_id,test_code,test_name,price) VALUES
  ('a0000000-0000-0000-0000-000000000082',ctx_tenant(),'a0000000-0000-0000-0000-000000000081','a0000000-0000-0000-0000-000000000071','CBC','CBC',500);
 INSERT INTO lab_results (id,tenant_id,order_item_id,entered_by) VALUES

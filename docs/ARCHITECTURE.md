@@ -53,6 +53,10 @@ GET|POST /schedules · PUT /schedules/:id/remove
 GET|POST /doctor-sessions · POST /doctor-sessions/generate · PUT /doctor-sessions/:id/status
 GET /doctor-sessions/:id/appointments · POST /appointments · PUT /appointments/:id/status
 GET /public/queue/:tenant/:branch/:session   (no sign-in; serial numbers and doctor name only)
+GET|POST /catalog/tests · PUT /catalog/tests/:id · PUT /catalog/tests/:id/branch-price
+GET|POST /catalog/packages · PUT /catalog/packages/:id · GET|POST /referrers
+POST /orders   (patient, test and package ids, idempotencyKey; the server prices and issues the invoice)
+POST /invoices/search · GET /invoices/:id · POST /invoices/:id/payments · POST /invoices/:id/void
 POST /encounters · /encounters/:id/sign · /encounters/:id/addenda · /prescriptions/:id/sign
 GET|POST /catalog/tests · /catalog/packages · /referrers · /commission-rules
 POST /orders · GET /orders/:id · POST /orders/:id/cancel

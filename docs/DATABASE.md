@@ -18,6 +18,8 @@
 | Billing | invoices, invoice_items, cash_sessions, payments, refunds, view invoice_balances |
 | Governance | audit_events, notification_jobs, outbox_events |
 
+`0003_order_idempotency` adds `lab_orders.idempotency_key` (unique per tenant) so a retried order cannot bill twice.
+
 ## State machines (enforced by triggers)
 - Appointment: booked → checked_in → in_consultation → completed; cancelled, no_show
 - Sample: pending → collected → received; collected/received → rejected (replacement sample points back with `replaces_id`)

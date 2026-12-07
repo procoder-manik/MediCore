@@ -5,6 +5,10 @@ import pg from 'pg';
 import { AccessGuard } from './access/guard.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
+import { BillingController } from './billing/billing.controller.js';
+import { BillingService } from './billing/billing.service.js';
+import { CatalogController } from './catalog/catalog.controller.js';
+import { CatalogService } from './catalog/catalog.service.js';
 import { Db } from './common/db.js';
 import { ErrorFilter } from './common/errors.js';
 import { Mailer } from './common/mailer.js';
@@ -31,7 +35,7 @@ export class AppModule implements OnApplicationShutdown {
   static register(env: Env): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TenancyController, PatientsController, DirectoryController, SchedulingController],
+      controllers: [HealthController, AuthController, TenancyController, PatientsController, DirectoryController, SchedulingController, CatalogController, BillingController],
       providers: [
         { provide: 'ENV', useValue: env },
         // UTC session: the Prisma pg adapter writes timestamps without a zone, so any other zone shifts them.
@@ -48,6 +52,8 @@ export class AppModule implements OnApplicationShutdown {
         PatientsService,
         DirectoryService,
         SchedulingService,
+        CatalogService,
+        BillingService,
       ],
     };
   }

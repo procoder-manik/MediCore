@@ -17,3 +17,6 @@
 15. The waiting room screen opens without sign-in through a long unguessable address and shows serial numbers and the doctor's name. Is that acceptable to the facility? [yes]
 16. A doctor account is not linked to a doctor profile, so a doctor sees every queue of the branch, not only their own (SECURITY.md says "view own"). [link them before consultation, Phase 7]
 17. Do patients need an SMS with their serial, and may they book by themselves? [no; desk booking only in Phases 3 to 5]
+18. May reception give a discount, and is there a limit per role? [only `discount.approve` (owner, admin); no limit]
+19. How is a package price divided between its tests (matters later for commission and partial cancellation)? [in proportion to the tests' own prices]
+20. Should the receipt print test names in Bangla, and on which paper size (A4, A5, thermal)? [English catalogue name; browser print]

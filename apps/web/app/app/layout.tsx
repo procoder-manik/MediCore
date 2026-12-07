@@ -11,6 +11,8 @@ import { TwoStep } from './two-step';
 const PAGES: { href: string; label: Key }[] = [
   { href: '/app/patients', label: 'nav_patients' },
   { href: '/app/queue', label: 'nav_queue' },
+  { href: '/app/billing', label: 'nav_billing' },
+  { href: '/app/catalog', label: 'nav_catalog' },
   { href: '/app/doctors', label: 'nav_doctors' },
   { href: '/app', label: 'nav_admin' },
 ];
@@ -69,11 +71,11 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
 
   return (
     <Shell wide actions={<Button quiet onClick={signOut}>{t('signOut')}</Button>}>
-      <p className="mb-4 text-muted">{me.user.fullName}</p>
+      <p className="mb-4 text-muted print:hidden">{me.user.fullName}</p>
       {me.tenants.length === 0 && <Card>{t('noAccess')}</Card>}
 
       {me.tenants.length > 0 && (
-        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 print:hidden">
           <label className="text-sm">
             <span className="mb-1 block text-muted">{t('organization')}</span>
             <select className={select} value={tenant} onChange={(e) => { setTenant(e.target.value); setBranch(''); setContext(undefined); }}>
@@ -93,7 +95,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <nav className="mb-4 flex flex-wrap gap-4 border-b border-slate-200 text-sm">
+      <nav className="mb-4 flex flex-wrap gap-4 border-b border-slate-200 text-sm print:hidden">
         {PAGES.map((p) => (
           <Link key={p.href} href={p.href} aria-current={path === p.href ? 'page' : undefined}
             className={`pb-2 ${path === p.href ? 'border-b-2 border-primary font-semibold text-primary' : 'text-muted'}`}>

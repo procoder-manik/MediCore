@@ -33,7 +33,7 @@ export function Shell({ children, wide, actions }: { children: ReactNode; wide?:
   const { lang, t, toggle } = useT();
   return (
     <main lang={lang} className={`mx-auto px-4 py-8 ${wide ? 'max-w-3xl' : 'max-w-sm'}`}>
-      <div className="mb-6 flex items-center justify-between gap-2">
+      <div className="mb-6 flex items-center justify-between gap-2 print:hidden">
         <h1 className="text-2xl font-bold text-primary">{t('title')}</h1>
         <div className="flex gap-2">
           <Button quiet type="button" onClick={toggle}>{t('switchTo')}</Button>

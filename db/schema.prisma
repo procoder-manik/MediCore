@@ -401,6 +401,7 @@ model lab_orders {
   cancel_reason   String?
   created_by      String?           @db.Uuid
   created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  idempotency_key String?
   invoices        invoices[]
   lab_order_items lab_order_items[]
   branches        branches          @relation(fields: [tenant_id, branch_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
@@ -413,6 +414,7 @@ model lab_orders {
 
   @@unique([tenant_id, id])
   @@unique([tenant_id, order_number])
+  @@unique([tenant_id, idempotency_key], map: "lab_orders_idempotency_key")
   @@index([tenant_id, branch_id, created_at(sort: Desc)], map: "lab_orders_list_idx")
 }
 
