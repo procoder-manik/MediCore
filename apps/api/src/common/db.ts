@@ -24,7 +24,8 @@ export class Db {
         set_config('app.tenant_id', ${context.tenantId ?? ''}, true),
         set_config('app.branch_ids', ${context.branchIds ?? ''}, true)`;
       return work(tx);
-    });
+      // Requests can queue on a row lock (serials, plan limits); the Prisma defaults are 2 s and 5 s.
+    }, { maxWait: 10_000, timeout: 20_000 });
   }
 
   close() {

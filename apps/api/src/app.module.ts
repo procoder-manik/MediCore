@@ -15,6 +15,8 @@ import type { Env } from './env.js';
 import { HealthController } from './health/health.controller.js';
 import { PatientsController } from './patients/patients.controller.js';
 import { PatientsService } from './patients/patients.service.js';
+import { SchedulingController } from './scheduling/scheduling.controller.js';
+import { SchedulingService } from './scheduling/scheduling.service.js';
 import { TenancyController } from './tenancy/tenancy.controller.js';
 import { TenancyService } from './tenancy/tenancy.service.js';
 
@@ -29,7 +31,7 @@ export class AppModule implements OnApplicationShutdown {
   static register(env: Env): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, AuthController, TenancyController, PatientsController, DirectoryController],
+      controllers: [HealthController, AuthController, TenancyController, PatientsController, DirectoryController, SchedulingController],
       providers: [
         { provide: 'ENV', useValue: env },
         // UTC session: the Prisma pg adapter writes timestamps without a zone, so any other zone shifts them.
@@ -45,6 +47,7 @@ export class AppModule implements OnApplicationShutdown {
         RateLimit,
         PatientsService,
         DirectoryService,
+        SchedulingService,
       ],
     };
   }

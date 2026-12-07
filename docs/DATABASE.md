@@ -35,6 +35,7 @@ Tenant isolation; branch scope on tables with `branch_id`; same-tenant reference
 - Report release policy for dues; published report covers the intended results.
 - Reference range selection and flagging; discount limits; commission calculation.
 - `updated_at`.
+- Session status changes, no booking after a session ends, one patient with the doctor at a time (all under a lock on the session row). Serial and capacity are the database trigger.
 - Patient number: `next_number('patient')`, shown as `P-000001` (format to be confirmed). Duplicate check is a warning, not a constraint.
 
 ## Not yet in the schema

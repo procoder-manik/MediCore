@@ -14,3 +14,6 @@
 12. Which consents must be recorded, with what wording, and may a patient be registered without them? [`records` and `sms` recorded as ticked; registration is not blocked]
 13. SECURITY.md limits patient access for doctors (assigned), lab (limited) and cashier (billing). [not yet enforced: any role with `patient.read` sees every patient of the organization; settle before pilot]
 14. Departments and doctors are organization wide. May a branch administrator change them, or only the owner? [anyone with `settings.manage`]
+15. The waiting room screen opens without sign-in through a long unguessable address and shows serial numbers and the doctor's name. Is that acceptable to the facility? [yes]
+16. A doctor account is not linked to a doctor profile, so a doctor sees every queue of the branch, not only their own (SECURITY.md says "view own"). [link them before consultation, Phase 7]
+17. Do patients need an SMS with their serial, and may they book by themselves? [no; desk booking only in Phases 3 to 5]

@@ -49,7 +49,10 @@ PUT /staff/:id/status
 GET|POST /branches · /staff · /roles
 POST /patients · /patients/search (term in the body, not the URL) · GET|PUT /patients/:id
 GET|POST /departments · /doctors · PUT /doctors/:id
-GET|POST /doctor-sessions · /appointments · POST /appointments/:id/transitions
+GET|POST /schedules · PUT /schedules/:id/remove
+GET|POST /doctor-sessions · POST /doctor-sessions/generate · PUT /doctor-sessions/:id/status
+GET /doctor-sessions/:id/appointments · POST /appointments · PUT /appointments/:id/status
+GET /public/queue/:tenant/:branch/:session   (no sign-in; serial numbers and doctor name only)
 POST /encounters · /encounters/:id/sign · /encounters/:id/addenda · /prescriptions/:id/sign
 GET|POST /catalog/tests · /catalog/packages · /referrers · /commission-rules
 POST /orders · GET /orders/:id · POST /orders/:id/cancel

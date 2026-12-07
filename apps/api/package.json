@@ -7,7 +7,7 @@
     "typecheck": "prisma generate --config ../../prisma.config.ts && tsc -p tsconfig.json --noEmit",
     "dev": "pnpm run build && node scripts/dev.mjs",
     "start": "node --env-file-if-exists=../../.env dist/main.js",
-    "test": "node --env-file-if-exists=../../.env --test test/*.test.mjs"
+    "test": "node --env-file-if-exists=../../.env --test --test-concurrency=1 test/*.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
