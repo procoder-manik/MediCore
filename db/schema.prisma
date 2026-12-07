@@ -156,6 +156,8 @@ model commission_rules {
   memberships    memberships  @relation(fields: [tenant_id, approved_by], references: [tenant_id, user_id], onDelete: NoAction, onUpdate: NoAction)
   departments    departments? @relation(fields: [tenant_id, department_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
   referrers      referrers    @relation(fields: [tenant_id, referrer_id], references: [tenant_id, id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([tenant_id, referrer_id, department_id, effective_from], map: "commission_rules_one_per_day")
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.

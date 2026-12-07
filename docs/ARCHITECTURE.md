@@ -68,14 +68,18 @@ POST /orders · GET /orders/:id · POST /orders/:id/cancel
 POST /orders/:id/samples · /samples/:id/transitions
 POST /order-items/:id/results · /results/:id/submit · /verify · /approve · /amend
 GET|POST /lab/orders/:id/reports · POST /lab/items/:id/amend · POST /reports/:id/revoke|release · GET /reports/:id/download
-POST /invoices · /invoices/:id/issue · /void · /payments · /payments/:id/refunds
-POST /cash-sessions · /cash-sessions/:id/close
+POST /payments/:id/refunds · GET|POST /cash-sessions · POST /cash-sessions/:id/close
+GET /dashboard · /commission · /exports/collections|dues|commission   (?from&to, Dhaka dates)
+POST /commission-rules · /notifications/:id/retry
 POST /patients/:id/portal · GET /portal · GET /portal/reports/:tenant/:id/download
-GET  /analytics/* · /audit-events
+GET  /audit-events
 ```
 
 ## Reports
 The API prints each PDF with the Chrome or Edge installed on the server (`puppeteer-core`; set `CHROME_PATH` if it is elsewhere). A Linux server also needs a Bangla font such as Noto Sans Bengali. Files are kept in `FILES_DIR` (default `.local/files`), outside the web root; move them to private S3-compatible storage before production. Printing happens in the request: the worker is not built yet.
+
+## Notifications and exports
+A message is stored with the action that causes it and sent right after; a failed one can be sent again. Until an SMS provider is chosen it is written to `MAIL_FILE.notices` with the template name only. CSV exports are built in the request and refuse more than 10,000 rows.
 
 ## Operations
 Environments: local, staging, production. Health checks, retry with dead-letter queue, encrypted backups with point-in-time recovery, quarterly restore drill, migrations released as a reviewed step.

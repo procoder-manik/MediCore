@@ -26,7 +26,7 @@ interface Invoice {
   paid: string;
   due: string;
   voidReason: string | null;
-  payments: { id: string; method: string; amount: string; reference: string | null; receivedAt: string }[];
+  payments: { id: string; method: string; amount: string; reference: string | null; receivedAt: string; refunds: { id: string; amount: string; reason: string }[] }[];
 }
 
 const METHODS = ['cash', 'mfs', 'card', 'bank', 'other'];
@@ -67,6 +67,19 @@ export default function Receipt() {
       await call(`/invoices/${id}/payments`, { method: 'POST', body });
       setKey(crypto.randomUUID());
       form.reset();
+    });
+  }
+
+  // One key per question asked, so a lost reply cannot refund twice.
+  const [refundKey, setRefundKey] = useState(() => crypto.randomUUID());
+  function refund(payment: Invoice['payments'][number]) {
+    const amount = window.prompt(t('askRefundAmount'))?.trim();
+    if (!amount) return;
+    const reason = window.prompt(t('askRefundReason'))?.trim();
+    if (!reason) return;
+    run(async () => {
+      await call(`/payments/${payment.id}/refunds`, { method: 'POST', body: { amount, reason, idempotencyKey: refundKey } });
+      setRefundKey(crypto.randomUUID());
     });
   }
 
@@ -118,7 +131,15 @@ export default function Receipt() {
         </table>
         {invoice.payments.length > 0 && (
           <ul className="mt-3 text-xs text-muted">
-            {invoice.payments.map((p) => <li key={p.id}>{when(p.receivedAt)} · {t(`pay_${p.method}` as Key)} · ৳{p.amount}{p.reference && ` · ${p.reference}`}</li>)}
+            {invoice.payments.map((p) => (
+              <li key={p.id}>
+                {when(p.receivedAt)} · {t(`pay_${p.method}` as Key)} · ৳{p.amount}{p.reference && ` · ${p.reference}`}
+                {p.refunds.map((f) => <span key={f.id} className="block text-danger">{t('refunded')}: ৳{f.amount} · {f.reason}</span>)}
+                {can('refund.approve') && invoice.status === 'issued' && p.refunds.reduce((sum, f) => sum + Number(f.amount), 0) < Number(p.amount) && (
+                  <button type="button" disabled={busy} onClick={() => refund(p)} className="ml-2 underline print:hidden">{t('refund')}</button>
+                )}
+              </li>
+            ))}
           </ul>
         )}
       </Card>

@@ -24,6 +24,8 @@
 
 `0005_clinical` allows one account per doctor, one consultation per serial and one draft and one signed prescription per consultation, adds `prescriptions.signed_header` (doctor and patient as printed at signing) and refuses an addendum on an unsigned consultation.
 
+`0006_cash_commission` lets a cash session only be closed (never edited), requires its expected cash to equal the float plus its payments less its refunds, admits only cash handled by the session's own cashier while it is open, makes commission rules append-only and refuses a commission reversal larger than what was earned.
+
 ## State machines (enforced by triggers)
 - Appointment: booked → checked_in → in_consultation → completed; cancelled, no_show
 - Sample: pending → collected → received; collected/received → rejected (replacement sample points back with `replaces_id`)

@@ -4,6 +4,7 @@ import { audit } from '../common/audit.js';
 import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
 import { paisa } from '../common/money.js';
+import { Notifier } from '../notifications/notifier.js';
 import { Files } from './files.js';
 import { renderPdf, reportHtml } from './pdf.js';
 import type { PublishInput } from './reports.controller.js';
@@ -28,6 +29,7 @@ export class ReportsService {
   constructor(
     @Inject(Db) private readonly db: Db,
     @Inject(Files) private readonly files: Files,
+    @Inject(Notifier) private readonly notifier: Notifier,
   ) {}
 
   private run<T>(ctx: TenantContext, work: (tx: Tx, branchId: string) => Promise<T>) {
@@ -97,6 +99,7 @@ export class ReportsService {
     return {
       resultIds,
       previous,
+      patientId: order.patient_id,
       data: {
         lang: input.lang,
         organization: tenant.name,
@@ -137,7 +140,7 @@ export class ReportsService {
     // Printing takes seconds, so it happens outside any transaction; the facts are checked again before saving.
     const stored = await this.files.put(ctx.tenantId, await renderPdf(reportHtml({ ...draft.data, reportNumber: draft.reportNumber })));
 
-    return this.run(ctx, async (tx, branchId) => {
+    const published = await this.run(ctx, async (tx, branchId) => {
       await this.lockOrder(tx, orderId);
       const now = await this.collect(tx, ctx, branchId, orderId, input);
       if (now.resultIds.join() !== draft.resultIds.join() || now.data.version !== draft.data.version) {
@@ -155,8 +158,13 @@ export class ReportsService {
       });
       await tx.report_results.createMany({ data: now.resultIds.map((result_id) => ({ tenant_id: ctx.tenantId, report_id: report.id, result_id })) });
       await audit(tx, ctx, 'report.publish', 'report', report.id, { version: String(now.data.version) });
-      return { id: report.id, number: draft.reportNumber, version: now.data.version };
+      const notice = await this.notifier.queue(tx, ctx.tenantId, now.patientId, 'report_ready');
+      return { id: report.id, number: draft.reportNumber, version: now.data.version, notice };
     });
+    const { notice, ...result } = published;
+    // After the commit, so a message is never sent for a report that was not saved.
+    if (notice) await this.notifier.send(ctx, notice);
+    return result;
   }
 
   /** A correction is a new result version; the approved one and the published report stay as they were. */

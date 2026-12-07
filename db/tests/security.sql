@@ -172,11 +172,38 @@ SELECT must_fail($q$ UPDATE encounter_addenda SET note='y' $q$, 'an addendum can
 
 SELECT must_equal($q$ SELECT next_number('patient') + next_number('patient') $q$, 3, 'business numbers increase');
 
+-- Cash session and commission
+INSERT INTO cash_sessions (id,tenant_id,branch_id,cashier_id,opening_float) VALUES
+ ('a0000000-0000-0000-0000-0000000000c5',ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1',ctx_user(),100);
+SELECT must_fail($q$ INSERT INTO payments (tenant_id,branch_id,invoice_id,cash_session_id,method,amount,idempotency_key,received_by)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000f1',
+  'a0000000-0000-0000-0000-0000000000c5','card',1,'k3',ctx_user()) $q$, 'a card payment is not drawer cash');
+INSERT INTO payments (tenant_id,branch_id,invoice_id,cash_session_id,method,amount,idempotency_key,received_by)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000f1',
+  'a0000000-0000-0000-0000-0000000000c5','cash',50,'k4',ctx_user());
+SELECT must_fail($q$ UPDATE cash_sessions SET closed_at=now(), expected_cash=100, counted_cash=100 $q$,
+  'expected cash must match the records');
+SELECT must_fail($q$ UPDATE cash_sessions SET closed_at=now(), expected_cash=150, counted_cash=140 $q$, 'a difference needs a reason');
+SELECT must_fail($q$ UPDATE cash_sessions SET opening_float=0 $q$, 'the opening float cannot change');
+UPDATE cash_sessions SET closed_at=now(), expected_cash=150, counted_cash=150;
+SELECT must_fail($q$ UPDATE cash_sessions SET counted_cash=1, variance_reason='x' $q$, 'a closed session is immutable');
+SELECT must_fail($q$ INSERT INTO payments (tenant_id,branch_id,invoice_id,cash_session_id,method,amount,idempotency_key,received_by)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000f1',
+  'a0000000-0000-0000-0000-0000000000c5','cash',1,'k5',ctx_user()) $q$, 'a closed session takes no money');
+INSERT INTO referrers (id,tenant_id,kind,name) VALUES ('a0000000-0000-0000-0000-0000000000c6',ctx_tenant(),'agent','Test referrer');
+INSERT INTO commission_rules (tenant_id,referrer_id,percent,effective_from,approved_by)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000c6',10,current_date,ctx_user());
+SELECT must_fail($q$ UPDATE commission_rules SET percent=90 $q$, 'a commission rule cannot be edited');
+SELECT must_fail($q$ INSERT INTO commission_entries (tenant_id,referrer_id,order_item_id,amount)
+  VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000c6','a0000000-0000-0000-0000-000000000082',10) $q$,
+  'commission only for the order''s referrer');
+
 -- Branch scope
 SET app.branch_ids = 'a0000000-0000-0000-0000-0000000000b2';
 SELECT must_equal('SELECT count(*) FROM invoices', 0, 'other branch cannot see invoices');
 SELECT must_equal('SELECT count(*) FROM lab_orders', 0, 'other branch cannot see orders');
 SELECT must_equal('SELECT count(*) FROM encounters', 0, 'other branch cannot see consultations');
+SELECT must_equal('SELECT count(*) FROM cash_sessions', 0, 'other branch cannot see cash sessions');
 SELECT must_fail($q$ INSERT INTO lab_orders (tenant_id,branch_id,patient_id,order_number)
   VALUES (ctx_tenant(),'a0000000-0000-0000-0000-0000000000b1','a0000000-0000-0000-0000-0000000000a1','ORD-2') $q$,
   'cannot write into an unassigned branch');

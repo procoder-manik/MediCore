@@ -112,6 +112,9 @@ test('a held or unpublished report is denied, and a patient reaches only their o
   assert.equal((await publish(mine.orderId, {}, { as: people.desk })).body.code, 'FORBIDDEN');
   assert.equal((await publish(mine.orderId, {}, { as: people.owner, branch: a.branchId })).body.code, 'FORBIDDEN');
   const report = ok(await publish(mine.orderId));
+  // The patient is told that a report is ready, and nothing about what is in it.
+  const notices = (await readFile(`${env.MAIL_FILE}.notices`, 'utf8')).trim().split(String.fromCharCode(10)).map((l) => JSON.parse(l));
+  assert.deepEqual(notices.filter((n) => n.to === mine.number), [{ to: mine.number, template: 'report_ready' }]);
   assert.match(report.number, /^R-\d{6}$/);
   assert.equal((await publish(mine.orderId, { reason: 'again' })).body.code, 'BAD_STATE');
   const theirs = ok(await publish(other.orderId));

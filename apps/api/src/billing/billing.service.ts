@@ -5,7 +5,9 @@ import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
 import { paisa, share, taka } from '../common/money.js';
 import { Prisma } from '../generated/client.js';
-import type { OrderInput, PaymentInput } from './billing.controller.js';
+import type { OrderInput, PaymentInput, RefundInput } from './billing.controller.js';
+import { openDrawer } from './cash.service.js';
+import { earnCommission, syncCommission } from './commission.js';
 
 const PAGE = 20;
 const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have permission');
@@ -131,6 +133,7 @@ export class BillingService {
           await tx.sample_order_items.createMany({ data: itemIds.map((order_item_id) => ({ tenant_id: ctx.tenantId, sample_id: sample.id, order_item_id })) });
         }
         await tx.invoices.update({ where: { id: invoice.id }, data: { status: 'issued' } });
+        await earnCommission(tx, ctx.tenantId, order.id);
         await audit(tx, ctx, 'order.create', 'lab_order', order.id, { total: taka(subtotal - discount), discount: taka(discount) });
         return { orderId: order.id, invoiceId: invoice.id };
       });
@@ -209,7 +212,9 @@ export class BillingService {
         paid: taka(paid),
         due: taka(invoice.status === 'void' ? 0 : total - paid),
         voidReason: invoice.void_reason,
-        payments: invoice.payments.map((x) => ({ id: x.id, method: x.method, amount: x.amount.toFixed(2), reference: x.reference, receivedAt: x.received_at })),
+        payments: invoice.payments.map((x) => ({ id: x.id, method: x.method, amount: x.amount.toFixed(2), reference: x.reference, receivedAt: x.received_at,
+          refunds: x.refunds.map((f) => ({ id: f.id, amount: f.amount.toFixed(2), reason: f.reason, createdAt: f.created_at })),
+        })),
       };
     });
   }
@@ -232,8 +237,10 @@ export class BillingService {
           data: {
             tenant_id: ctx.tenantId, branch_id: branchId, invoice_id: invoiceId, method: input.method, amount: input.amount,
             reference: input.reference, idempotency_key: input.idempotencyKey, received_by: ctx.userId,
+            cash_session_id: input.method === 'cash' ? await openDrawer(tx, ctx, branchId) : null,
           },
         });
+        if (invoice.order_id) await syncCommission(tx, ctx.tenantId, invoice.order_id, 'paid again');
         await audit(tx, ctx, 'payment.take', 'payment', payment.id, { amount: input.amount, method: input.method });
         return { id: payment.id };
       });
@@ -252,7 +259,46 @@ export class BillingService {
     }
   }
 
-  /** For a bill made by mistake. Money already taken must be refunded first (refunds are a later phase). */
+  /** Money goes back the way it came; the bill then owes that amount again unless it is voided. */
+  async refund(ctx: TenantContext, paymentId: string, input: RefundInput) {
+    const attempt = () =>
+      this.run(ctx, async (tx, branchId) => {
+        const before = await tx.refunds.findFirst({ where: { idempotency_key: input.idempotencyKey } });
+        if (before) {
+          if (before.payment_id !== paymentId || paisa(before.amount) !== paisa(input.amount)) {
+            throw new AppError(409, 'IDEMPOTENCY_CONFLICT', 'This key was used for another refund');
+          }
+          return { id: before.id };
+        }
+        const payment = await tx.payments.findFirst({ where: { id: paymentId, branch_id: branchId } });
+        if (!payment) throw new AppError(404, 'NOT_FOUND', 'Payment not found');
+        const refund = await tx.refunds.create({
+          data: {
+            tenant_id: ctx.tenantId, branch_id: branchId, payment_id: paymentId, amount: input.amount, reason: input.reason,
+            approved_by: ctx.userId, idempotency_key: input.idempotencyKey,
+            cash_session_id: payment.method === 'cash' ? await openDrawer(tx, ctx, branchId) : null,
+          },
+        });
+        const invoice = await tx.invoices.findUniqueOrThrow({ where: { id: payment.invoice_id } });
+        if (invoice.order_id) await syncCommission(tx, ctx.tenantId, invoice.order_id, 'refund');
+        await audit(tx, ctx, 'payment.refund', 'refund', refund.id, { amount: input.amount, method: payment.method });
+        return { id: refund.id };
+      });
+
+    try {
+      return await attempt();
+    } catch (error) {
+      if (duplicateKey(error)) return attempt();
+      if (error instanceof Error && error.message.includes('refund exceeds payment')) {
+        const stored = await this.run(ctx, (tx) => tx.refunds.count({ where: { idempotency_key: input.idempotencyKey } }));
+        if (stored) return attempt();
+        throw new AppError(409, 'OVER_REFUND', 'More than what is left of this payment');
+      }
+      throw error;
+    }
+  }
+
+  /** For a bill made by mistake. Money already taken must be refunded first. */
   void(ctx: TenantContext, id: string, reason: string) {
     return this.run(ctx, async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM invoices WHERE id = ${id}::uuid FOR UPDATE`;
@@ -270,6 +316,7 @@ export class BillingService {
       if (invoice.order_id) {
         await tx.lab_orders.update({ where: { id: invoice.order_id }, data: { status: 'cancelled', cancel_reason: reason } });
         await tx.lab_order_items.updateMany({ where: { order_id: invoice.order_id }, data: { status: 'cancelled' } });
+        await syncCommission(tx, ctx.tenantId, invoice.order_id, 'bill voided');
       }
       await audit(tx, ctx, 'invoice.void', 'invoice', id);
       return { id, status: 'void' };

@@ -11,7 +11,7 @@ export async function download(path: string, name: string, scope: { tenant?: str
     throw new ApiError(res.status, (body as { code?: string }).code ?? 'generic');
   }
   const url = URL.createObjectURL(await res.blob());
-  const link = Object.assign(document.createElement('a'), { href: url, download: `${name}.pdf` });
+  const link = Object.assign(document.createElement('a'), { href: url, download: name.includes('.') ? name : `${name}.pdf` });
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
