@@ -1,7 +1,8 @@
-import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { type DynamicModule, Inject, type MiddlewareConsumer, Module, type NestModule, type OnApplicationShutdown } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Redis } from 'ioredis';
 import pg from 'pg';
+import type { ServerResponse } from 'node:http';
 import { AccessGuard } from './access/guard.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthService } from './auth/auth.service.js';
@@ -38,7 +39,7 @@ import { TenancyController } from './tenancy/tenancy.controller.js';
 import { TenancyService } from './tenancy/tenancy.service.js';
 
 @Module({})
-export class AppModule implements OnApplicationShutdown {
+export class AppModule implements NestModule, OnApplicationShutdown {
   constructor(
     @Inject(pg.Pool) private readonly pool: pg.Pool,
     @Inject(Redis) private readonly redis: Redis,
@@ -77,6 +78,17 @@ export class AppModule implements OnApplicationShutdown {
         { provide: Files, useFactory: () => new Files(env.FILES_DIR) },
       ],
     };
+  }
+
+  configure(consumer: MiddlewareConsumer) {
+    // Answers carry patient and money data: nothing between the API and the screen may keep a copy.
+    consumer
+      .apply((_req: unknown, res: ServerResponse, next: () => void) => {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        next();
+      })
+      .forRoutes('{*path}');
   }
 
   async onApplicationShutdown() {

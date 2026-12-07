@@ -53,10 +53,11 @@ pnpm check
 
 ## পরের ধাপের prompt
 ```
-Read CLAUDE.md and the files it lists. Implement Phase 9 from docs/ROADMAP.md only.
+Read CLAUDE.md and the files it lists. Pick one blocker from docs/LAUNCH.md.
 Show me the plan first, then build it, run the checks and report what passed.
 ```
 
 Phase 0 (ভিত্তি) ও Phase 1 (login, দুই ধাপের যাচাই, প্রতিষ্ঠান, শাখা, কর্মী, permission) Phase 2 (রোগী, বিভাগ, ডাক্তার) Phase 3 (চেম্বার, সিরিয়াল, কিউ) এবং Phase 4 (টেস্ট ও মূল্য, রেফারার, বিল, টাকা গ্রহণ, রসিদ) তৈরি; Phase 5 (বারকোড, নমুনা, ফলাফল, যাচাই ও অনুমোদন) তৈরি; Phase 6 (PDF রিপোর্ট, সংশোধন, বকেয়ায় আটকানো, রোগীর portal) তৈরি। রিপোর্ট বানাতে মেশিনে Chrome বা Edge লাগে (অন্য জায়গায় থাকলে `CHROME_PATH`)। Pilot-এর আগে অন্তত একটি diagnostic center দেখে `docs/OPEN_QUESTIONS.md`-এর ১–৫ ঠিক করুন। Production-এর আগে আসল email service, clinical, আইনগত ও security যাচাই দরকার।
 Phase 7 (কনসালটেশন, প্রেসক্রিপশন, addendum) তৈরি। ডাক্তার ব্যবহার করতে আগে "ডাক্তার" পাতায় তাঁর স্টাফ অ্যাকাউন্ট প্রোফাইলের সাথে যুক্ত করতে হবে।
 Phase 8 (টাকা ফেরত, ক্যাশ ড্রয়ার, রেফারেল কমিশন, হিসাব পাতা, CSV, "রিপোর্ট প্রস্তুত" বার্তা) তৈরি। আসল SMS provider এখনও নেই।
+Phase 9: code-এর অংশ (end-to-end ও isolation test, security header, restore drill: `pnpm db:restore-drill`) তৈরি। Launch gate **বন্ধ হয়নি**; কী বাকি তা `docs/LAUNCH.md`-এ।

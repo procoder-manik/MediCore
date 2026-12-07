@@ -82,6 +82,8 @@ The API prints each PDF with the Chrome or Edge installed on the server (`puppet
 A message is stored with the action that causes it and sent right after; a failed one can be sent again. Until an SMS provider is chosen it is written to `MAIL_FILE.notices` with the template name only. CSV exports are built in the request and refuse more than 10,000 rows.
 
 ## Operations
+Before launch see `LAUNCH.md`. `pnpm db:restore-drill` restores a backup into a throwaway database and compares rows, policies, triggers, grants and report files.
+
 Environments: local, staging, production. Health checks, retry with dead-letter queue, encrypted backups with point-in-time recovery, quarterly restore drill, migrations released as a reviewed step.
 
 ## Later integrations
