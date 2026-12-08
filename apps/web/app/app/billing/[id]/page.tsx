@@ -1,4 +1,5 @@
 'use client';
+import { Banknote, Printer, ScanBarcode } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
@@ -98,8 +99,8 @@ export default function Receipt() {
     <>
       <div className="mb-3 flex gap-2 print:hidden">
         <Link href="/app/billing" className="rounded-lg border border-primary bg-white px-4 py-2 text-sm text-primary">{t('back')}</Link>
-        <Button onClick={() => window.print()}>{t('printReceipt')}</Button>
-        {invoice.status === 'issued' && <Button quiet onClick={() => setLabels(true)}>{t('printLabels')}</Button>}
+        <Button icon={<Printer size={17} />} onClick={() => window.print()}>{t('printReceipt')}</Button>
+        {invoice.status === 'issued' && <Button icon={<ScanBarcode size={17} />} quiet onClick={() => setLabels(true)}>{t('printLabels')}</Button>}
         {can('refund.approve') && invoice.status === 'issued' && Number(invoice.paid) === 0 && <Button quiet disabled={busy} onClick={cancelBill}>{t('voidBill')}</Button>}
       </div>
       {labels && <Labels patient={`${invoice.patient.name} · ${invoice.patient.number}`} samples={invoice.samples} onDone={() => setLabels(false)} />}
@@ -155,7 +156,7 @@ export default function Receipt() {
                 <select name="method" className={select}>{METHODS.map((m) => <option key={m} value={m}>{t(`pay_${m}` as Key)}</option>)}</select>
               </label>
               <Field label={t('reference')} name="reference" maxLength={200} />
-              <div className="mb-3"><Button disabled={busy}>{t('takePayment')}</Button></div>
+              <div className="mb-3"><Button icon={<Banknote size={17} />} disabled={busy}>{t('takePayment')}</Button></div>
             </form>
           </Card>
         </div>

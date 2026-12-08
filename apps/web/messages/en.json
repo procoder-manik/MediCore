@@ -405,5 +405,10 @@
   "askRefundAmount": "Amount to give back",
   "askRefundReason": "Reason for the refund",
   "err_OVER_REFUND": "More than what is left of this payment.",
-  "err_TOO_MANY_ROWS": "Too many rows. Choose a shorter period."
+  "err_TOO_MANY_ROWS": "Too many rows. Choose a shorter period.",
+  "journeyDesk": "Front desk",
+  "journeySample": "Sample",
+  "journeyReport": "Report",
+  "journeyMoney": "Accounts",
+  "syntheticNote": "For diagnostic centres and clinics in Bangladesh"
 }

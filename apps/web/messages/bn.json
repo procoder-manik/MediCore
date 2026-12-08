@@ -405,5 +405,10 @@
   "askRefundAmount": "কত টাকা ফেরত দেবেন",
   "askRefundReason": "ফেরতের কারণ",
   "err_OVER_REFUND": "এই পেমেন্টের অবশিষ্টের চেয়ে বেশি।",
-  "err_TOO_MANY_ROWS": "অনেক বেশি সারি। ছোট সময়সীমা বেছে নিন।"
+  "err_TOO_MANY_ROWS": "অনেক বেশি সারি। ছোট সময়সীমা বেছে নিন।",
+  "journeyDesk": "অভ্যর্থনা",
+  "journeySample": "নমুনা",
+  "journeyReport": "রিপোর্ট",
+  "journeyMoney": "হিসাব",
+  "syntheticNote": "বাংলাদেশের ডায়াগনস্টিক সেন্টার ও ক্লিনিকের জন্য"
 }

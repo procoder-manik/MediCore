@@ -1,9 +1,10 @@
 'use client';
+import { KeyRound, Lock, LogIn, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { api, codeOf } from '../../lib/api';
 import { useT } from '../../lib/i18n';
-import { Alert, Button, Card, Field, Shell } from '../../lib/ui';
+import { Alert, AuthShell, Button, Card, Field } from '../../lib/ui';
 
 export default function Login() {
   const { t, error } = useT();
@@ -41,20 +42,18 @@ export default function Login() {
   }
 
   return (
-    <Shell>
+    <AuthShell heading={t('signIn')}>
       <Card>
         <form onSubmit={submit}>
-          <Field label={t('loginId')} type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Field label={t('password')} name="password" type="password" autoComplete="current-password" required />
-          {needCode && <Field label={t('code')} name="code" autoComplete="one-time-code" required autoFocus />}
+          <Field label={t('loginId')} icon={<KeyRound size={18} />} type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label={t('password')} icon={<Lock size={18} />} name="password" type="password" autoComplete="current-password" required />
+          {needCode && <Field label={t('code')} icon={<ShieldCheck size={18} />} name="code" autoComplete="one-time-code" required autoFocus />}
           <Alert>{problem && error(problem)}</Alert>
-          <div className="flex items-center justify-between">
-            <Button disabled={busy}>{t('signIn')}</Button>
-            <button type="button" className="text-sm text-primary underline" onClick={forgot}>{t('forgot')}</button>
-          </div>
+          <Button disabled={busy} className="w-full" icon={<LogIn size={18} />}>{t('signIn')}</Button>
+          <button type="button" className="mt-3 w-full cursor-pointer text-sm font-medium text-primary hover:underline" onClick={forgot}>{t('forgot')}</button>
           {sent && <p className="mt-3 text-sm text-success">{t('forgotSent')}</p>}
         </form>
       </Card>
-    </Shell>
+    </AuthShell>
   );
 }

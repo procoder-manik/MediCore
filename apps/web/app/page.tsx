@@ -1,3 +1,4 @@
+import { CircleCheck, CircleX, Languages, LogIn, Microscope } from 'lucide-react';
 import Link from 'next/link';
 import bn from '../messages/bn.json';
 import en from '../messages/en.json';
@@ -29,26 +30,38 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
   ] as const;
 
   return (
-    <main lang={isEnglish ? 'en' : 'bn'} className="mx-auto max-w-md px-4 py-12">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-primary">{t.title}</h1>
-        <Link className="rounded-lg border border-primary px-3 py-1 text-primary" href={isEnglish ? '/' : '/?lang=en'}>
-          {t.switchTo}
+    <main lang={isEnglish ? 'en' : 'bn'} className="grid min-h-screen place-items-center bg-night px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-8 flex items-center justify-between gap-2 text-white">
+          <h1 className="flex items-center gap-3 text-3xl font-extrabold">
+            <span aria-hidden className="grid size-12 place-items-center rounded-2xl bg-linear-to-br from-accent to-primary"><Microscope size={26} /></span>
+            {t.title}
+          </h1>
+          <Link className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-3 py-2 text-sm hover:bg-white/10" href={isEnglish ? '/' : '/?lang=en'}>
+            <Languages aria-hidden size={17} />
+            {t.switchTo}
+          </Link>
+        </div>
+        <p className="mb-6 text-xl leading-relaxed text-white/85">{t.subtitle}</p>
+        <Link className="mb-8 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white font-bold text-night shadow-lg transition hover:bg-canvas" href="/login">
+          <LogIn aria-hidden size={19} />
+          {t.signIn}
         </Link>
+        <section className="rounded-2xl bg-white p-5">
+          <h2 className="mb-2 font-bold">{t.status}</h2>
+          <ul>
+            {rows.map(([label, ok]) => (
+              <li key={label} className="flex items-center justify-between border-t border-line py-2.5">
+                <span>{label}</span>
+                <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${ok ? 'text-success' : 'text-danger'}`}>
+                  {ok ? <CircleCheck aria-hidden size={17} /> : <CircleX aria-hidden size={17} />}
+                  {ok ? t.up : t.down}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-      <p className="mb-4 text-muted">{t.subtitle}</p>
-      <p className="mb-6"><Link className="text-primary underline" href="/login">{t.signIn}</Link></p>
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="mb-2 font-semibold">{t.status}</h2>
-        <ul>
-          {rows.map(([label, ok]) => (
-            <li key={label} className="flex justify-between border-t border-slate-100 py-2">
-              <span>{label}</span>
-              <span className={ok ? 'text-success' : 'text-danger'}>{ok ? t.up : t.down}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </main>
   );
 }

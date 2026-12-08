@@ -1,4 +1,5 @@
 'use client';
+import { Lock, LockOpen } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { codeOf } from '../../../lib/api';
 import { useT } from '../../../lib/i18n';
@@ -58,7 +59,7 @@ export default function Cash() {
         <Card title={t('openDrawer')}>
           <form onSubmit={(e) => submit(e, '/cash-sessions')} className="grid items-end gap-x-3 sm:grid-cols-2">
             <Field label={t('openingFloat')} name="openingFloat" required inputMode="decimal" defaultValue="0" />
-            <div className="mb-3"><Button disabled={busy}>{t('openDrawer')}</Button></div>
+            <div className="mb-3"><Button icon={<LockOpen size={17} />} disabled={busy}>{t('openDrawer')}</Button></div>
           </form>
         </Card>
       )}
@@ -77,7 +78,7 @@ export default function Cash() {
             <form onSubmit={(e) => submit(e, `/cash-sessions/${s.id}/close`, t('confirmClose'))} className="mt-3 grid items-end gap-x-3 sm:grid-cols-3">
               <Field label={t('countedCash')} name="countedCash" required inputMode="decimal" />
               <Field label={t('differenceReason')} name="reason" maxLength={200} />
-              <div className="mb-3"><Button disabled={busy}>{t('closeDrawer')}</Button></div>
+              <div className="mb-3"><Button icon={<Lock size={17} />} disabled={busy}>{t('closeDrawer')}</Button></div>
             </form>
           )}
         </Card>

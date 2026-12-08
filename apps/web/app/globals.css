@@ -1,12 +1,68 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #176B87;
-  --color-accent: #218C9A;
-  --color-canvas: #F5F7FA;
-  --color-ink: #172B3A;
-  --color-muted: #617482;
-  --color-success: #16845B;
+  --color-primary: #0E7488;
+  --color-primary-dark: #0A5566;
+  --color-accent: #14A3A8;
+  --color-night: #0A2E38;
+  --color-canvas: #F2F6F8;
+  --color-ink: #12303B;
+  --color-muted: #5B7280;
+  --color-line: #DFE8EC;
+  --color-success: #12805A;
+  --color-warning: #9A6414;
   --color-danger: #B83232;
-  --font-sans: Inter, "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif;
+  /* Blood tube cap colours: each area of work is recognised by one. */
+  --color-cap-lavender: #7C5CBF;
+  --color-cap-red: #C94F5C;
+  --color-cap-blue: #2F86C8;
+  --color-cap-gold: #C28A14;
+  --color-cap-green: #2E9267;
+  --color-cap-grey: #64808F;
+  /* Latin letters come from Jakarta; Bangla falls through to Hind Siliguri. */
+  --font-sans: var(--font-latin), var(--font-bangla), "Nirmala UI", system-ui, sans-serif;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+/* Bangla marks sit above and below the line. */
+[lang="bn"] { line-height: 1.65; }
+
+/* Unlayered, so that every form and table in the app gets the same treatment. */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  min-height: 2.75rem;
+  border-radius: 0.65rem;
+  border-color: #CBD9DF;
+  background-color: #fff;
+  transition: border-color 120ms, box-shadow 120ms;
+}
+input:not([type="checkbox"]):not([type="radio"]):hover,
+select:hover,
+textarea:hover { border-color: #A9C0C9; }
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(14 116 136 / 0.18);
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); width: 1rem; height: 1rem; vertical-align: -0.15rem; }
+:where(a, button):focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
+thead th { background: #EEF5F7; font-weight: 600; font-size: 0.8125rem; padding: 0.6rem 0.75rem; }
+thead th:first-child { border-radius: 0.5rem 0 0 0.5rem; }
+thead th:last-child { border-radius: 0 0.5rem 0.5rem 0; }
+tbody td { padding: 0.55rem 0.75rem; }
+tbody tr:hover td { background: #F7FAFB; }
+
+@media print {
+  body { background: #fff; }
+  thead th { background: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }

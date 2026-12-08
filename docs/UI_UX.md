@@ -4,7 +4,7 @@
 
 ## Design tokens
 Primary `#176B87`, accent `#218C9A`, background `#F5F7FA`, surface `#FFFFFF`, text `#172B3A`, muted `#617482`, success `#16845B`, warning `#9A6414`, danger `#B83232`.
-Inter + Noto Sans Bengali; Lucide icons; 8 px spacing; radius 8 (inputs) / 12 (cards); borders before shadows.
+Plus Jakarta Sans + Hind Siliguri (fetched at build, served by the app); Lucide icons; each work area is marked by a blood-tube cap colour (`globals.css`); 8 px spacing; radius 8 (inputs) / 12 (cards); borders before shadows.
 
 ## Shell
 Staff: sidebar (drawer on small screens), top bar with branch switcher, global search, language switch, user menu. Portal: Home, Appointments, Reports, Bills, Profile.

@@ -1,4 +1,5 @@
 'use client';
+import { Search, UserPlus } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { codeOf } from '../../../lib/api';
 import { type Key, useT } from '../../../lib/i18n';
@@ -125,8 +126,8 @@ export default function Patients() {
         >
           <div className="min-w-56 flex-1"><Field label={t('searchPatient')} name="q" autoFocus /></div>
           <div className="mb-3 flex gap-2">
-            <Button>{t('search')}</Button>
-            {can('patient.write') && <Button quiet type="button" onClick={() => show('new')}>{t('newPatient')}</Button>}
+            <Button icon={<Search size={17} />}>{t('search')}</Button>
+            {can('patient.write') && <Button icon={<UserPlus size={17} />} quiet type="button" onClick={() => show('new')}>{t('newPatient')}</Button>}
           </div>
         </form>
         {notice && <p className="mb-2 text-sm text-success">{notice}</p>}

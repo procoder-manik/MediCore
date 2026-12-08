@@ -1,4 +1,5 @@
 'use client';
+import { Download, LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, ApiError, codeOf } from '../../lib/api';
@@ -35,7 +36,7 @@ export default function Portal() {
   const day = (value: string) => new Date(value).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { timeZone: 'Asia/Dhaka' });
 
   return (
-    <Shell actions={<Button quiet onClick={signOut}>{t('signOut')}</Button>}>
+    <Shell actions={<Button quiet icon={<LogOut size={17} />} onClick={signOut}>{t('signOut')}</Button>}>
       <Alert>{problem && error(problem)}</Alert>
       {!organizations && !problem && <p>{t('loading')}</p>}
       {organizations?.length === 0 && <Card>{t('noAccess')}</Card>}
@@ -49,7 +50,7 @@ export default function Portal() {
                 <p>{r.patient} · {r.tests.join(', ')}</p>
                 <p className="mb-2 text-muted">{r.number} · v{r.version} · {day(r.publishedAt)}</p>
                 {r.held ? <p className="text-danger">{t('err_REPORT_HELD')}</p> : (
-                  <Button onClick={() => download(`/portal/reports/${o.tenantId}/${r.id}/download`, `${r.number}-v${r.version}`).catch((e) => setProblem(codeOf(e)))}>
+                  <Button icon={<Download size={17} />} onClick={() => download(`/portal/reports/${o.tenantId}/${r.id}/download`, `${r.number}-v${r.version}`).catch((e) => setProblem(codeOf(e)))}>
                     {t('download')}
                   </Button>
                 )}

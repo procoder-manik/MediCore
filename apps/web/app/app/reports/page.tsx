@@ -1,4 +1,5 @@
 'use client';
+import { Download, Search } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { codeOf } from '../../../lib/api';
 import { download } from '../../../lib/download';
@@ -63,7 +64,7 @@ export default function Reports() {
         <form onSubmit={period} className="grid items-end gap-x-3 sm:grid-cols-3">
           <Field label={t('fromDate')} name="from" type="date" required defaultValue={range.from} />
           <Field label={t('toDate')} name="to" type="date" required defaultValue={range.to} />
-          <div className="mb-3"><Button>{t('show')}</Button></div>
+          <div className="mb-3"><Button icon={<Search size={17} />}>{t('show')}</Button></div>
         </form>
         {context.isOwner && !branch && <p className="text-sm text-muted">{t('allBranches')}</p>}
       </Card>
@@ -72,7 +73,7 @@ export default function Reports() {
       {money && data && (
         <>
           <Card title={t('summary')}>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&_dd]:mt-1 [&_dd]:text-xl [&_div]:rounded-xl [&_div]:bg-canvas [&_div]:p-3">
               {FIGURES.map((k) => (
                 <div key={k}><dt className="text-sm text-muted">{t(`fig_${k}`)}</dt><dd className="font-semibold">৳{data[k]}</dd></div>
               ))}
@@ -83,8 +84,8 @@ export default function Reports() {
               </div>
             </dl>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button quiet onClick={() => save('collections')}>{t('exportCollections')}</Button>
-              <Button quiet onClick={() => save('dues')}>{t('exportDues')}</Button>
+              <Button icon={<Download size={17} />} quiet onClick={() => save('collections')}>{t('exportCollections')}</Button>
+              <Button icon={<Download size={17} />} quiet onClick={() => save('dues')}>{t('exportDues')}</Button>
             </div>
           </Card>
           {data.methods.length > 0 && (
