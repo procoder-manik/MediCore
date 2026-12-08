@@ -16,10 +16,14 @@ const rule = z.object({
   effectiveFrom: z.iso.date(),
 });
 const kind = z.enum(['collections', 'dues', 'commission']);
+const auditQuery = z
+  .object({ area: z.string().regex(/^[a-z_]{1,30}$/).optional(), after: z.uuid().optional() })
+  .and(range);
 
 export type Range = z.infer<typeof range>;
 export type RuleInput = z.infer<typeof rule>;
 export type ExportKind = z.infer<typeof kind>;
+export type AuditQuery = z.infer<typeof auditQuery>;
 
 // Who may see money figures is checked in the service.
 @Controller()
@@ -30,6 +34,12 @@ export class AnalyticsController {
   @Get('dashboard')
   dashboard(@Tenant() ctx: TenantContext, @Query() query: unknown) {
     return this.analytics.dashboard(ctx, parse(range, query));
+  }
+
+  @InTenant()
+  @Get('audit-events')
+  auditEvents(@Tenant() ctx: TenantContext, @Query() query: unknown) {
+    return this.analytics.auditEvents(ctx, parse(auditQuery, query));
   }
 
   @InTenant()

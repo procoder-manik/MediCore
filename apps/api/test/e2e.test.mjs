@@ -132,6 +132,15 @@ test('a visit runs from registration to the report and the money adds up', async
     order: order.id, invoice: invoiceId, payment, report, drawer, me });
 });
 
+test('the audit log is for administrators and shows only their own organization', async () => {
+  const log = await get('/audit-events?area=payment', people.owner);
+  assert.deepEqual(log.events.map((e) => [e.action, e.actor]), [['payment.take', 'cashier']]);
+  assert.ok((await get('/audit-events', people.admin)).events.length > 5);
+  assert.equal((await call('GET', '/audit-events', { as: people.desk })).status, 403);
+  const theirs = ok(await call('GET', '/audit-events?area=payment', { as: outsiders.owner, tenant: b.tenantId }));
+  assert.deepEqual(theirs.events, []);
+});
+
 const SIGNED_OUT = new Set(['POST /auth/login', 'POST /auth/password/forgot', 'POST /auth/password/set', 'GET /health',
   'GET /public/queue/:tenantId/:branchId/:sessionId']);
 const routes = () =>

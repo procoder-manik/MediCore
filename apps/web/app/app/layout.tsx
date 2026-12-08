@@ -1,5 +1,5 @@
 'use client';
-import { Banknote, Building2, ChartColumn, FlaskConical, ListOrdered, LogOut, type LucideIcon, MapPin, ReceiptText, Settings, Stethoscope, Tags, UserRound, Users } from 'lucide-react';
+import { Banknote, Building2, ChartColumn, FlaskConical, ListOrdered, LogOut, type LucideIcon, MapPin, ReceiptText, ScrollText, Settings, Stethoscope, Tags, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
@@ -20,6 +20,7 @@ const PAGES: { href: string; label: Key; icon: LucideIcon; cap: string }[] = [
   { href: '/app/catalog', label: 'nav_catalog', icon: Tags, cap: 'bg-cap-gold' },
   { href: '/app/doctors', label: 'nav_doctors', icon: UserRound, cap: 'bg-cap-blue' },
   { href: '/app/reports', label: 'nav_reports', icon: ChartColumn, cap: 'bg-cap-lavender' },
+  { href: '/app/audit', label: 'nav_audit', icon: ScrollText, cap: 'bg-cap-grey' },
   { href: '/app', label: 'nav_admin', icon: Settings, cap: 'bg-cap-grey' },
 ];
 
@@ -53,8 +54,10 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
     api<Context>('/context', { tenant, branch: branch || undefined }).then(
       (next) => {
         if (stale) return;
-        setContext(next);
         setProblem('');
+        // With a single branch there is nothing to choose, and the daily pages need one.
+        if (!branch && next.branches.length === 1) return setBranch(next.branches[0]!.id);
+        setContext(next);
       },
       (e) => {
         if (stale) return;
@@ -115,7 +118,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
                 <MapPin aria-hidden size={18} className="text-muted" />
                 <span className="sr-only">{t('branch')}</span>
                 <select className={select} value={branch || context.activeBranchId || ''} onChange={(e) => setBranch(e.target.value)}>
-                  {context.isOwner && <option value="">{t('allBranches')}</option>}
+                  {context.isOwner && context.branches.length > 1 && <option value="">{t('allBranches')}</option>}
                   {needsBranch && !branch && <option value="">{t('chooseBranch')}</option>}
                   {context.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>

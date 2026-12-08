@@ -6,9 +6,10 @@ import { AppError } from '../common/errors.js';
 import { Prisma } from '../generated/client.js';
 import { Notifier } from '../notifications/notifier.js';
 import { todayInDhaka } from '../patients/patients.input.js';
-import type { ExportKind, Range, RuleInput } from './analytics.controller.js';
+import type { AuditQuery, ExportKind, Range, RuleInput } from './analytics.controller.js';
 
 const ROWS = 10_000;
+const PAGE = 50;
 const forbidden = () => new AppError(403, 'FORBIDDEN', 'You do not have permission');
 
 /** A calendar day is a day in Dhaka. */
@@ -44,6 +45,30 @@ export class AnalyticsService {
 
   private seesCommission(ctx: TenantContext) {
     if (!(ctx.isOwner || ctx.permissions.has('commission.view'))) throw forbidden();
+  }
+
+  /** Newest first. Row policies keep the organization; the branch is filtered here because the audit table has no branch policy. */
+  auditEvents(ctx: TenantContext, q: AuditQuery) {
+    if (!(ctx.isOwner || ctx.permissions.has('audit.view'))) throw forbidden();
+    // Only an owner may read across branches.
+    if (!ctx.isOwner && !ctx.branchId) throw forbidden();
+    return this.run(ctx, async (tx) => {
+      const rows = await tx.audit_events.findMany({
+        where: {
+          tenant_id: ctx.tenantId,
+          // An owner also sees what belongs to no branch, such as setting up the organization.
+          ...(ctx.branchId && (ctx.isOwner ? { OR: [{ branch_id: ctx.branchId }, { branch_id: null }] } : { branch_id: ctx.branchId })),
+          action: q.area ? { startsWith: `${q.area}.` } : undefined,
+          occurred_at: { gte: new Date(`${q.from}T00:00:00+06:00`), lt: new Date(Date.parse(`${q.to}T00:00:00+06:00`) + 86_400_000) },
+        },
+        orderBy: [{ occurred_at: 'desc' }, { id: 'desc' }],
+        take: PAGE + 1,
+        ...(q.after && { cursor: { id: q.after }, skip: 1 }),
+        select: { id: true, action: true, occurred_at: true, metadata: true, users: { select: { full_name: true } } },
+      });
+      const events = rows.slice(0, PAGE).map((e) => ({ id: e.id, action: e.action, at: e.occurred_at, actor: e.users?.full_name ?? null, details: e.metadata }));
+      return { events, next: rows.length > PAGE ? events.at(-1)!.id : null };
+    });
   }
 
   dashboard(ctx: TenantContext, r: Range) {
