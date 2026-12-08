@@ -1,17 +1,28 @@
 'use client';
-import { CircleAlert, Languages, Microscope } from 'lucide-react';
-import type { ComponentProps, ReactNode } from 'react';
+import { CircleAlert, Eye, EyeOff, Languages, Microscope } from 'lucide-react';
+import { type ComponentProps, type ReactNode, useId, useState } from 'react';
 import { useT } from './i18n';
+import { Tubes } from './tubes';
 
-export function Field({ label, icon, ...props }: { label: string; icon?: ReactNode } & ComponentProps<'input'>) {
+export function Field({ label, icon, type, ...props }: { label: string; icon?: ReactNode } & ComponentProps<'input'>) {
+  const { t } = useT();
+  const [shown, setShown] = useState(false);
+  const secret = type === 'password';
+  const id = useId();
   return (
-    <label className="mb-3 block text-sm">
-      <span className="mb-1 block font-medium text-muted">{label}</span>
+    <div className="mb-3 text-sm">
+      <label htmlFor={id} className="mb-1 block font-medium text-muted">{label}</label>
       <span className="relative block">
         {icon && <span aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">{icon}</span>}
-        <input {...props} className={`w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 ${icon ? 'pl-10' : 'pl-3'}`} />
+        <input {...props} id={id} type={secret && shown ? 'text' : type} className={`w-full rounded-lg border border-slate-300 bg-white py-2 ${secret ? 'pr-12' : 'pr-3'} ${icon ? 'pl-10' : 'pl-3'}`} />
+        {secret && (
+          <button type="button" onClick={() => setShown(!shown)} aria-pressed={shown} aria-label={t('showPassword')} title={t('showPassword')}
+            className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-muted hover:text-primary">
+            {shown ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
+          </button>
+        )}
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -85,32 +96,13 @@ export function Shell({ children, actions, wide }: { children: ReactNode; action
 /** Sign in and password pages: what the product does on one side, the form on the other. */
 export function AuthShell({ heading, children }: { heading: string; children: ReactNode }) {
   const { lang, t } = useT();
-  const stages = [
-    ['bg-cap-blue', 'journeyDesk'],
-    ['bg-cap-lavender', 'journeySample'],
-    ['bg-cap-gold', 'journeyReport'],
-    ['bg-cap-green', 'journeyMoney'],
-  ] as const;
   return (
     <main lang={lang} className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-night p-12 text-white lg:flex">
         <Logo light />
         <div>
           <p className="mb-8 max-w-md text-3xl leading-snug font-bold">{t('subtitle')}</p>
-          {/* One tube per stage of a patient's visit. */}
-          <ol className="flex gap-5">
-            {stages.map(([cap, label], n) => (
-              <li key={label} className="w-24">
-                <span aria-hidden className="mb-3 block w-9">
-                  <span className={`block h-4 rounded-t-md ${cap}`} />
-                  <span className="mx-1 flex h-28 flex-col justify-end overflow-hidden rounded-b-full border border-t-0 border-white/35 bg-white/5">
-                    <span className={`block opacity-70 ${cap}`} style={{ height: `${35 + n * 15}%` }} />
-                  </span>
-                </span>
-                <span className="block text-sm text-white/80">{t(label)}</span>
-              </li>
-            ))}
-          </ol>
+          <Tubes labels={[t('journeyDesk'), t('journeySample'), t('journeyReport'), t('journeyMoney')]} />
         </div>
         <p className="text-sm text-white/60">{t('syntheticNote')}</p>
       </aside>

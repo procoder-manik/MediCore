@@ -1,5 +1,5 @@
 'use client';
-import { KeyRound, Lock, LogIn, ShieldCheck } from 'lucide-react';
+import { Info, KeyRound, Lock, LogIn, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { api, codeOf } from '../../lib/api';
@@ -33,6 +33,9 @@ export default function Login() {
 
   async function forgot() {
     setProblem('');
+    // The link goes to the address typed above.
+    const input = document.querySelector<HTMLInputElement>('input[autocomplete="username"]');
+    if (!input?.reportValidity()) return;
     try {
       await api('/auth/password/forgot', { method: 'POST', body: { email } });
       setSent(true);
@@ -54,6 +57,16 @@ export default function Login() {
           {sent && <p className="mt-3 text-sm text-success">{t('forgotSent')}</p>}
         </form>
       </Card>
+      <section className="flex gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
+        <Info aria-hidden size={20} className="mt-0.5 shrink-0 text-primary" />
+        <div>
+          <h2 className="font-bold">{t('noAccountTitle')}</h2>
+          <p className="mt-1 text-muted">{t('noAccountText')}</p>
+        </div>
+      </section>
+      {process.env.NODE_ENV !== 'production' && (
+        <p className="mt-3 rounded-2xl border border-dashed border-warning/50 p-4 text-sm text-warning">{t('devSignInHint')}</p>
+      )}
     </AuthShell>
   );
 }

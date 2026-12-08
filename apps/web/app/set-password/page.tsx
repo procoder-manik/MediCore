@@ -35,6 +35,7 @@ export default function SetPassword() {
         ) : (
           <form onSubmit={submit}>
             <Field label={t('newPassword')} icon={<Lock size={18} />} name="password" type="password" minLength={10} autoComplete="new-password" required />
+            <p className="mb-3 text-sm text-muted">{t('passwordRule')}</p>
             <Alert>{problem && error(problem)}</Alert>
             <Button className="w-full" icon={<Check size={18} />}>{t('savePassword')}</Button>
           </form>

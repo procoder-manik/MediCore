@@ -66,3 +66,8 @@ tbody tr:hover td { background: #F7FAFB; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* The one moment of motion: the tubes fill when a page opens. */
+.tube-fill { transform-origin: bottom; animation: tube-fill 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes tube-fill { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .tube-fill { animation: none; } }
