@@ -10,18 +10,18 @@ import { type Context, type Me, select, WorkspaceContext } from '../../lib/works
 import { TwoStep } from './two-step';
 
 // The colour is the tube cap that marks the area; written in full so that Tailwind sees the class.
-const PAGES: { href: string; label: Key; icon: LucideIcon; cap: string }[] = [
-  { href: '/app/patients', label: 'nav_patients', icon: Users, cap: 'bg-cap-blue' },
-  { href: '/app/queue', label: 'nav_queue', icon: ListOrdered, cap: 'bg-cap-gold' },
-  { href: '/app/clinic', label: 'nav_clinic', icon: Stethoscope, cap: 'bg-cap-green' },
-  { href: '/app/billing', label: 'nav_billing', icon: ReceiptText, cap: 'bg-cap-red' },
-  { href: '/app/cash', label: 'nav_cash', icon: Banknote, cap: 'bg-cap-green' },
-  { href: '/app/lab', label: 'nav_lab', icon: FlaskConical, cap: 'bg-cap-lavender' },
-  { href: '/app/catalog', label: 'nav_catalog', icon: Tags, cap: 'bg-cap-gold' },
-  { href: '/app/doctors', label: 'nav_doctors', icon: UserRound, cap: 'bg-cap-blue' },
-  { href: '/app/reports', label: 'nav_reports', icon: ChartColumn, cap: 'bg-cap-lavender' },
-  { href: '/app/audit', label: 'nav_audit', icon: ScrollText, cap: 'bg-cap-grey' },
-  { href: '/app', label: 'nav_admin', icon: Settings, cap: 'bg-cap-grey' },
+const PAGES: { href: string; label: Key; icon: LucideIcon; cap: string; needs: string[] }[] = [
+  { href: '/app/patients', label: 'nav_patients', icon: Users, cap: 'bg-cap-blue', needs: ['patient.read'] },
+  { href: '/app/queue', label: 'nav_queue', icon: ListOrdered, cap: 'bg-cap-gold', needs: ['patient.read'] },
+  { href: '/app/clinic', label: 'nav_clinic', icon: Stethoscope, cap: 'bg-cap-green', needs: ['clinical.sign'] },
+  { href: '/app/billing', label: 'nav_billing', icon: ReceiptText, cap: 'bg-cap-red', needs: ['order.create', 'payment.take'] },
+  { href: '/app/cash', label: 'nav_cash', icon: Banknote, cap: 'bg-cap-green', needs: ['payment.take', 'refund.approve'] },
+  { href: '/app/lab', label: 'nav_lab', icon: FlaskConical, cap: 'bg-cap-lavender', needs: ['sample.process', 'result.enter', 'result.approve'] },
+  { href: '/app/catalog', label: 'nav_catalog', icon: Tags, cap: 'bg-cap-gold', needs: ['catalog.manage', 'order.create'] },
+  { href: '/app/doctors', label: 'nav_doctors', icon: UserRound, cap: 'bg-cap-blue', needs: ['settings.manage'] },
+  { href: '/app/reports', label: 'nav_reports', icon: ChartColumn, cap: 'bg-cap-lavender', needs: ['refund.approve', 'commission.view'] },
+  { href: '/app/audit', label: 'nav_audit', icon: ScrollText, cap: 'bg-cap-grey', needs: ['audit.view'] },
+  { href: '/app', label: 'nav_admin', icon: Settings, cap: 'bg-cap-grey', needs: ['staff.manage'] },
 ];
 
 /** Who is signed in and which organization and branch they work in, shared by every staff page. */
@@ -70,6 +70,14 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
     };
   }, [tenant, branch, version]);
 
+  // Each person is offered the pages their role can use. The API decides; this only keeps the menu short.
+  // Consultation needs the doctor's own permission: owning the organization does not make someone a doctor.
+  const menu = PAGES.filter((p) => context && p.needs.some((n) => context.permissions.includes(n) || (context.isOwner && n !== 'clinical.sign')));
+  const home = path === '/app' && menu.length > 0 && !menu.some((p) => p.href === '/app') ? menu[0]!.href : '';
+  useEffect(() => {
+    if (home) router.replace(home);
+  }, [home, router]);
+
   async function signOut() {
     await api('/auth/logout', { method: 'POST', body: {} }).catch(() => {});
     router.replace('/login');
@@ -87,7 +95,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 z-10 bg-night text-white lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col print:hidden">
         <div className="px-5 pt-4 pb-3 lg:py-6"><Logo light /></div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 text-sm lg:flex-col lg:overflow-y-auto">
-          {PAGES.map((p) => {
+          {menu.map((p) => {
             const active = p === current;
             return (
               <Link key={p.href} href={p.href} aria-current={active ? 'page' : undefined}
@@ -141,7 +149,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
             <h1 className="text-2xl font-bold">{t(current.label)}</h1>
           </div>
           {me.tenants.length === 0 && <Card>{t('noAccess')}</Card>}
-          {!me.user.mfaEnabled && <TwoStep onDone={reload} />}
+          {!me.user.mfaEnabled && <div className="print:hidden"><TwoStep onDone={reload} /></div>}
           <Alert>{problem && problem !== 'MFA_SETUP_REQUIRED' && error(problem)}</Alert>
           {needsBranch && <Card>{t('chooseBranch')}</Card>}
 
