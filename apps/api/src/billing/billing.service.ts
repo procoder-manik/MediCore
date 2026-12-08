@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { TenantContext } from '../access/context.js';
 import { audit } from '../common/audit.js';
 import { Db, type Tx } from '../common/db.js';
+import { seesEveryPatient, visiblePatients } from '../patients/visibility.js';
 import { AppError } from '../common/errors.js';
 import { paisa, share, taka } from '../common/money.js';
 import { Prisma } from '../generated/client.js';
@@ -90,7 +91,7 @@ export class BillingService {
       this.run(ctx, async (tx, branchId) => {
         const done = await this.existingOrder(tx, input);
         if (done) return done;
-        if (!(await tx.patients.count({ where: { id: input.patientId, merged_into_id: null } }))) throw invalid('patientId');
+        if (!(await tx.patients.count({ where: { AND: [{ id: input.patientId, merged_into_id: null }, visiblePatients(ctx)] } }))) throw invalid('patientId');
         if (input.referrerId && !(await tx.referrers.count({ where: { id: input.referrerId, is_active: true } }))) throw invalid('referrerId');
 
         const lines = await this.price(tx, branchId, input);
@@ -151,6 +152,9 @@ export class BillingService {
     this.mayRead(ctx);
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     return this.run(ctx, async (tx, branchId) => {
+      // A cashier works with every bill of the branch; a doctor who only orders tests sees their own patients'.
+      const every = seesEveryPatient(ctx) || ctx.permissions.has('payment.take');
+      const own = every ? [] : (await tx.patients.findMany({ where: visiblePatients(ctx), select: { id: true } })).map((p) => p.id);
       const rows = await tx.$queryRaw<
         { id: string; invoice_number: string; status: string; created_at: Date; total: Prisma.Decimal; due: Prisma.Decimal; patient_number: string; name: string }[]
       >`
@@ -159,6 +163,7 @@ export class BillingService {
         JOIN invoice_balances b ON b.invoice_id = i.id
         JOIN patients p ON p.id = i.patient_id
         WHERE i.branch_id = ${branchId}::uuid
+          AND (${every} OR i.patient_id = ANY(${own}::uuid[]))
           AND (${q} = '' OR i.invoice_number ILIKE ${like} OR p.patient_number ILIKE ${like} OR p.phone LIKE ${like}
                OR p.name_en ILIKE ${like} OR p.name_bn LIKE ${like})
           AND (NOT ${dueOnly} OR b.due > 0)
@@ -179,7 +184,7 @@ export class BillingService {
     this.mayRead(ctx);
     return this.run(ctx, async (tx) => {
       const invoice = await tx.invoices.findFirst({
-        where: { id },
+        where: { id, ...(!ctx.permissions.has('payment.take') && { patients: visiblePatients(ctx) }) },
         include: {
           patients: true,
           branches: true,

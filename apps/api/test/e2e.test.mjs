@@ -141,6 +141,20 @@ test('the audit log is for administrators and shows only their own organization'
   assert.deepEqual(theirs.events, []);
 });
 
+test('staff see only the patients their work involves', async () => {
+  const { desk, doctor, lab, cashier, admin, owner } = people;
+  const stranger = (await post('/patients', { nameEn: 'Visit Stranger', sex: 'male' }, desk)).created.id;
+  const found = async (as) => (await post('/patients/search', { q: 'Visit' }, as)).items.map((p) => p.nameEn).sort();
+  for (const as of [desk, admin, owner]) assert.deepEqual(await found(as), ['Visit Patient', 'Visit Stranger']);
+  for (const as of [doctor, lab, cashier]) {
+    assert.deepEqual(await found(as), ['Visit Patient']);
+    assert.equal((await call('GET', `/patients/${stranger}`, { as })).status, 404);
+    assert.equal((await call('GET', `/patients/${ids.patient}`, { as })).status, 200);
+  }
+  const order = await call('POST', '/orders', { as: doctor, body: { patientId: stranger, testIds: [ids.test], idempotencyKey: randomUUID() } });
+  assert.equal(order.status, 400, JSON.stringify(order.body));
+});
+
 const SIGNED_OUT = new Set(['POST /auth/login', 'POST /auth/password/forgot', 'POST /auth/password/set', 'GET /health',
   'GET /public/queue/:tenantId/:branchId/:sessionId']);
 const routes = () =>

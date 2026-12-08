@@ -5,6 +5,7 @@ import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
 import { RateLimit } from '../common/rate-limit.js';
 import type { Prisma } from '../generated/client.js';
+import { visiblePatients } from './visibility.js';
 import { latinDigits, normalizePhone, type PatientFields, type Registration, todayInDhaka } from './patients.input.js';
 
 const PAGE = 20;
@@ -70,7 +71,7 @@ export class PatientsService {
     }
     return this.db.run(ctx, async (tx) => {
       // One extra row tells whether there is a next page.
-      const rows = await tx.patients.findMany({ where, orderBy: [{ created_at: 'desc' }, { id: 'asc' }], skip: (page - 1) * PAGE, take: PAGE + 1 });
+      const rows = await tx.patients.findMany({ where: { AND: [where, visiblePatients(ctx)] }, orderBy: [{ created_at: 'desc' }, { id: 'asc' }], skip: (page - 1) * PAGE, take: PAGE + 1 });
       return { items: rows.slice(0, PAGE).map(summary), page, hasMore: rows.length > PAGE };
     });
   }
@@ -113,15 +114,16 @@ export class PatientsService {
     });
   }
 
-  private async find(tx: Tx, id: string) {
-    const patient = await tx.patients.findFirst({ where: { id } });
+  /** A patient outside the person's work answers like one that does not exist. */
+  private async find(ctx: TenantContext, tx: Tx, id: string) {
+    const patient = await tx.patients.findFirst({ where: { AND: [{ id }, visiblePatients(ctx)] } });
     if (!patient) throw new AppError(404, 'NOT_FOUND', 'Patient not found');
     return patient;
   }
 
   get(ctx: TenantContext, id: string) {
     return this.db.run(ctx, async (tx) => {
-      const p = await this.find(tx, id);
+      const p = await this.find(ctx, tx, id);
       const consents = await tx.patient_consents.findMany({ where: { patient_id: id }, orderBy: { recorded_at: 'desc' } });
       await audit(tx, ctx, 'patient.view', 'patient', id);
       return {
@@ -138,7 +140,7 @@ export class PatientsService {
 
   update(ctx: TenantContext, id: string, input: PatientFields) {
     return this.db.run(ctx, async (tx) => {
-      const before = await this.find(tx, id);
+      const before = await this.find(ctx, tx, id);
       // An untouched estimated date stays estimated.
       const unchanged = input.dateOfBirth && input.dateOfBirth === before.date_of_birth?.toISOString().slice(0, 10);
       const next = { ...columns(input), ...(unchanged ? {} : birth(input)) };

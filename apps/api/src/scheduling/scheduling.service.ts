@@ -5,6 +5,7 @@ import { Db, type Tx } from '../common/db.js';
 import { AppError } from '../common/errors.js';
 import { RateLimit } from '../common/rate-limit.js';
 import { todayInDhaka } from '../patients/patients.input.js';
+import { visiblePatients } from '../patients/visibility.js';
 import { type AppointmentStatus, type Booking, dhakaInstant, type Schedule, type Session, type SessionStatus } from './scheduling.input.js';
 
 const notFound = (what: string) => new AppError(404, 'NOT_FOUND', `${what} not found`);
@@ -157,7 +158,7 @@ export class SchedulingService {
     return this.run(ctx, async (tx) => {
       if (!(await tx.doctor_sessions.count({ where: { id: sessionId } }))) throw notFound('Session');
       const rows = await tx.appointments.findMany({
-        where: { session_id: sessionId },
+        where: { session_id: sessionId, patients: visiblePatients(ctx) },
         include: { patients: { select: { patient_number: true, name_en: true, name_bn: true } } },
         orderBy: { serial_no: 'asc' },
       });

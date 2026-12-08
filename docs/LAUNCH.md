@@ -16,7 +16,7 @@
 ## Blockers found in our own review
 1. No real email or SMS service. The API refuses to start with `NODE_ENV=production`.
 2. Report files are in a local directory, without backup or malware scanning. Move to private object storage.
-3. Any role with `patient.read` sees every patient of the organization, although SECURITY.md limits doctors, lab and cashiers (OPEN_QUESTIONS 13).
+3. Patient access by role is enforced in the API, not by database row policies, and has no time limit (OPEN_QUESTIONS 13).
 4. No platform support access procedure. (The audit log viewer is at `/app/audit`; it has no export.)
 5. No hosting, TLS, secret manager, monitoring, alerting or error tracking has been set up.
 6. The worker does nothing yet: PDFs, messages and exports run inside the request.

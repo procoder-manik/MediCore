@@ -12,7 +12,7 @@
 10. May the same person enter and approve a result? [allowed unless the facility forbids it]
 11. Patient merge: who reviews and approves it, which record survives, and can it be undone? [not built; duplicates are only warned about]
 12. Which consents must be recorded, with what wording, and may a patient be registered without them? [`records` and `sms` recorded as ticked; registration is not blocked]
-13. SECURITY.md limits patient access for doctors (assigned), lab (limited) and cashier (billing). [not yet enforced: any role with `patient.read` sees every patient of the organization; settle before pilot]
+13. SECURITY.md limits patient access for doctors (assigned), lab (limited) and cashier (billing). [enforced: reception, administrator and owner see all; a doctor those on their own serials or notes; lab those with a test order and cashier those with a bill, in the working branch; no time limit. The facility to confirm, including whether old patients should drop out after a period]
 14. Departments and doctors are organization wide. May a branch administrator change them, or only the owner? [anyone with `settings.manage`]
 15. The waiting room screen opens without sign-in through a long unguessable address and shows serial numbers and the doctor's name. Is that acceptable to the facility? [yes]
 16. A doctor account is linked to a doctor profile by an administrator. A doctor without desk permission moves only their own patients; may they still see the other queues of the branch? [yes]
